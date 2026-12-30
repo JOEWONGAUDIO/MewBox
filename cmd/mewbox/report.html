@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>双内核验证报告 · MewBox</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="{{.Icon}}">
+  <style>
+    * { box-sizing: border-box }
+    :root { --ink: #162e33; --quiet: #5c7075; --edge: #dfe7e7; --green: #007454; --red: #b83329 }
+    body { margin: 0; font: 14px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f7f7; color: var(--ink) }
+    code, time, .record::before { font: 13px/1.6 ui-monospace, "SFMono-Regular", Consolas, monospace; font-variant-numeric: tabular-nums }
+    main { width: min(1040px, 92%); margin: auto; padding-bottom: 36px }
+    header, .brand, a, .summary, .meta, .heading, footer { display: flex; align-items: center; gap: 10px }
+    header, .summary, .heading, footer { justify-content: space-between }
+    header { min-height: 82px }
+    .brand { font-size: 17px; font-weight: 680; letter-spacing: -.5px }
+    a { color: var(--ink); text-decoration: none; padding: 7px 12px; border-radius: 8px; background: white; border: 1px solid #cedadb; font-size: 13px }
+    a:hover { border-color: var(--green); color: var(--green) }
+    a:focus-visible { outline: 3px solid #009c83; outline-offset: 3px }
+    .summary { position: relative; isolation: isolate; padding: 32px 36px; gap: 28px; border-radius: 18px; color: white; background: linear-gradient(110deg, #102b32, #114348) }
+    .summary::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(#ffffff30 1px, transparent 1px) 0 0/15px 15px; mask-image: linear-gradient(90deg, transparent 35%, black) }
+    .kicker { font-size: 12px; font-weight: 600; letter-spacing: 1.8px; color: #b5d4d5 }
+    .kicker span { padding-left: 12px; margin-left: 12px; border-left: 1px solid #548184 }
+    h1, h2, p { margin: 0 }
+    h1 { margin: 9px 0 14px; font-size: clamp(25px, 3vw, 32px); line-height: 1.35; letter-spacing: -.6px }
+    .meta { flex-wrap: wrap; gap: 6px 14px; color: #c5dfdf }
+    .meta code { color: white; background: #ffffff13; padding: 2px 8px; border-radius: 5px }
+    .result { width: 47%; padding: 17px 21px; background: #09292ee8; border: 1px solid #ffffff24; border-radius: 12px; overflow-wrap: anywhere }
+    .result strong { display: flex; gap: 8px; align-items: center; font-size: 16px; color: #81f5c7 }
+    .result strong::before { content: "✓"; font-size: 13px; font-weight: 800; border-radius: 50%; text-align: center; width: 20px; line-height: 20px; background: #81f5c7; color: #10393c }
+    .result p { margin-top: 8px; font-size: 13px }
+    .result span { color: #adcccc; margin-right: 12px }
+    .result .error { color: #ffbbb2 }
+    .result .error::before { content: "!"; background: #ffbbb2 }
+    .heading { padding: 26px 2px 13px; flex-wrap: wrap }
+    h2 { font-size: 18px; letter-spacing: .3px }
+    .heading p, footer { color: var(--quiet); font-size: 13px }
+    ol { padding: 0; margin: 0; list-style: none; counter-reset: step; border: 1px solid var(--edge); background: white; border-radius: 14px; overflow: hidden }
+    .record { display: grid; grid-template-columns: 26px minmax(180px, 27%) 1fr auto; align-items: center; gap: 14px; padding: 14px 24px; overflow-wrap: anywhere }
+    .record::before { counter-increment: step; content: counter(step, decimal-leading-zero); color: #71858a }
+    .record + .record { border-top: 1px solid #eaf0f1 }
+    .record:hover { background: #f8fbfb }
+    .record b { font-weight: 600 }
+    .record p { font-size: 13px; color: var(--quiet); white-space: pre-wrap }
+    .record span { padding: 2px 10px; font-size: 12px; font-weight: 600; border-radius: 6px; color: var(--green); background: #e4f7ef }
+    .failed span { color: var(--red); background: #ffebe8 }
+    .failed p { color: var(--red) }
+    footer { margin-top: 18px; flex-wrap: wrap; padding: 0 2px }
+    footer code { overflow-wrap: anywhere }
+    @media (max-width: 800px) {
+      .summary { flex-direction: column; align-items: stretch; padding: 24px; gap: 18px }
+      .result { width: auto }
+      .record { grid-template-columns: 22px 1fr auto; gap: 4px 10px; padding: 13px 16px }
+      .record p { grid-area: 2/2/3/-1 }
+    }
+    @media (max-width: 500px) {
+      header { min-height: 68px }
+      .brand { font-size: 15px; gap: 7px }
+      .summary { padding: 20px 16px }
+      .result { padding: 14px }
+      .result span { display: block; margin-bottom: 2px }
+      .meta code, time, .result code { font-size: 12px }
+      .heading { display: block; padding-top: 20px }
+      .heading p { margin-top: 4px }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <img src="{{.Icon}}" width="36" height="36" alt="">
+      MewBox
+    </div>
+    <a href="/api/report">原始 JSON
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13 13 3M4 3h9v9"/></svg>
+    </a>
+  </header>
+  <section class="summary" aria-labelledby="title">
+    <div>
+      <div class="kicker">本地测试<span>只读报告</span></div>
+      <h1 id="title">双内核验证报告</h1>
+      <div class="meta">
+        <code>{{.Platform}}</code>
+        <time datetime="{{.Started.UTC.Format "2006-01-02T15:04:05Z"}}">{{.Started.UTC.Format "2006-01-02 15:04:05 UTC"}}</time>
+      </div>
+    </div>
+    <div class="result">
+      {{if .Passed}}
+      <strong>{{len .Steps}} 项验证全部通过</strong>
+      <p><span>内核切换</span><code>Mihomo → Concord → Mihomo</code></p>
+      <p><span>线路切换</span><code>DIRECT → REJECT → DIRECT → A → B</code></p>
+      {{else}}
+      <strong class="error">验证未通过</strong>
+      {{range .Steps}}{{if not .Passed}}<p>{{.Label}}<br>{{.Detail}}</p>{{end}}{{end}}
+      {{end}}
+    </div>
+  </section>
+  <section aria-labelledby="checks">
+    <div class="heading">
+      <h2 id="checks">验证明细</h2>
+      <p>本地模拟订阅 · HTTP 与 SOCKS5（TCP）</p>
+    </div>
+    <ol>
+      {{range .Steps}}
+      <li class="record{{if not .Passed}} failed{{end}}">
+        <b>{{.Label}}</b>
+        <p>{{.Detail}}</p>
+        <span>{{if .Passed}}通过{{else}}失败{{end}}</span>
+      </li>
+      {{end}}
+    </ol>
+  </section>
+  <footer>
+    <span>测试源站　<code>{{.Origin}}</code></span>
+    <span>仅验证本地转发，不测试公网线路。</span>
+  </footer>
+</main>
+</body>
+</html>

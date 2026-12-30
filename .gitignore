@@ -1,0 +1,16 @@
+.local/
+data/
+dist/
+node_modules/
+.pnpm-store/
+/cmd/mewbox/ui/index.html
+.env
+.DS_Store
+*.test
+coverage.out
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+__pycache__/

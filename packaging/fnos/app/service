@@ -1,0 +1,178 @@
+#!/bin/bash
+# Invoked by fnOS as the package user. Never evaluate wizard values as shell.
+set -eu
+umask 077
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+action=${1:-}
+initial=${wizard_admin_password:-}
+unset wizard_admin_password
+fail() {
+    printf '%s\n' "$1" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+    exit 1
+}
+(( EUID != 0 )) || fail '请使用飞牛应用专用账号运行。'
+app=$(cd -- "${TRIM_APPDEST:?}" && pwd -P)
+var=${TRIM_PKGVAR:?}
+data="$var/data"
+tmp="${TRIM_PKGTMP:-$var}/mewbox"
+pidfile="$var/service.pid"
+program="$app/bin/mewbox"
+cd "$var"
+exec 9>>"$var/service.lock"
+flock -w 45 9 || fail '应用正在启停，请稍后重试。'
+
+# Do not forward the wizard, fnOS API tokens or lifecycle lock to the daemon.
+runtime=(env -i PATH="$PATH" HOME="$var" TMPDIR="$tmp" DATA_DIR="$data"
+         CORE_DIR="$app/bin" LISTEN_LAN=1 FPK_NATIVE=1)
+web=${wizard_web_port:-}
+mixed=${wizard_proxy_port:-}
+prepare() {
+    [[ ! -L "$tmp" && ! -L "$data" ]] || fail '应用目录指向无效。'
+    mkdir -p -- "$data" "$tmp" && chmod 700 "$data" "$tmp" || fail '应用无法写入私有目录，请检查权限。'
+}
+ports() {
+    local port
+    for port in "$web" "$mixed"; do
+        [[ "$port" =~ ^[1-9][0-9]{3,4}$ ]] && ((port >= 1024 && port <= 65535)) || fail '请在应用设置中填写 1024 到 65535 的端口。'
+    done
+    [[ "$web" != "$mixed" ]] || fail '网页和代理端口不能相同。'
+}
+run() {
+    "${runtime[@]}" WEB_PORT="$web" MIXED_PORT="$mixed" "$program" "$@"
+}
+available() {
+    "${runtime[@]}" WEB_PORT="$web" MIXED_PORT="$mixed" FPK_PROBE_ONLY="${1:-}" "$program" check-ports >/dev/null 2>&1
+}
+# Linux start ticks distinguish a recycled pid. Also check the final arguments
+# of the command line, including when binfmt handles the package in tests.
+ticks() {
+    local stat
+    local -a fields
+    IFS= read -r stat < "/proc/$1/stat" || return 1
+    read -ra fields <<< "${stat##*) }"
+    [[ "${fields[0]}" != Z ]] && printf '%s' "${fields[19]}"
+}
+alive() {
+    local -a args
+    [[ "$pid" =~ ^[1-9][0-9]*$ && "$birth" =~ ^[0-9]+$ ]] || return 1
+    kill -0 "$pid" 2>/dev/null || return 1
+    [[ $(ticks "$pid" 2>/dev/null) == "$birth" ]] || return 1
+    # The child may have exited between the stat and cmdline reads.
+    mapfile -d '' -t args 2>/dev/null < "/proc/$pid/cmdline" || return 1
+    (( ${#args[@]} >= 2 )) && [[ "${args[-2]}" == "$program" && "${args[-1]}" == serve ]]
+}
+running() {
+    [[ -f "$pidfile" ]] && read -r pid birth oldweb oldmixed < "$pidfile" && alive
+}
+validate() {
+    ports
+    if running; then
+        if [[ "$web" != "$oldweb" && "$web" != "$oldmixed" ]]; then
+            available web || fail '新的网页端口已占用，请更换端口。'
+        fi
+        if [[ "$mixed" != "$oldmixed" && "$mixed" != "$oldweb" ]]; then
+            available mixed || fail '新的代理端口已占用，请更换端口。'
+        fi
+    else
+        available || fail '管理或代理端口不可用，请检查端口和安装包架构。'
+    fi
+}
+# The process holds fd 8 until it exits. Never clean a live instance, even if
+# the pid file was lost. Limit crash cleanup to private Go work directories.
+claim() {
+    exec 8>>"$var/instance.lock" || fail '无法写入应用锁。'
+    flock -n 8 || fail '另一个应用进程仍在运行，请检查应用状态。'
+    local dir
+    if [[ -d "$tmp" && ! -L "$tmp" ]]; then
+        for dir in "$tmp"/mewbox-live-*; do
+            [[ -d "$dir" && ! -L "$dir" && -O "$dir" && "${dir##*/}" =~ ^mewbox-live-[0-9]+$ ]] || continue
+            find "$dir" -xdev -depth -delete || fail '无法清理上次运行的临时目录。'
+        done
+    fi
+}
+stop() {
+    if running; then
+        kill -TERM "$pid" 2>/dev/null || ! alive || fail '无法停止管理服务。'
+        local deadline=$((SECONDS+35))
+        while alive; do
+            (( SECONDS < deadline )) || fail '停止超时，请检查应用日志后重试。'
+            sleep 0.1
+        done
+    fi
+    claim
+    rm -f -- "$pidfile"
+    exec 8>&-
+}
+cancel_launch() {
+    # The PID here belongs to the direct child we just started.
+    if [[ $(ticks "$pid" 2>/dev/null) == "$birth" ]]; then
+        kill -TERM "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    fi
+    rm -f -- "$pidfile.tmp" "$pidfile"
+}
+start() (
+    ports
+    if running; then exit 0; fi
+    prepare
+    claim
+    [[ -s "$data/admin.json" ]] || fail '缺少管理凭据，请检查应用数据或重新完成安装向导。'
+    available || fail '管理或代理端口已占用，请在应用设置中修改端口。'
+    "${runtime[@]}" WEB_PORT="$web" MIXED_PORT="$mixed" nohup "$program" serve \
+        </dev/null > "$var/service.log" 2>&1 9>&- &
+    pid=$!
+    birth=$(ticks "$pid") || { kill -TERM "$pid" 2>/dev/null || true; fail '服务启动失败，请检查应用日志。'; }
+    trap cancel_launch EXIT
+    printf '%s %s %s %s\n' "$pid" "$birth" "$web" "$mixed" > "$pidfile.tmp" &&
+        mv -- "$pidfile.tmp" "$pidfile" || fail '无法保存应用进程信息，请检查磁盘空间。'
+    deadline=$((SECONDS+30))
+    while (( SECONDS < deadline )); do
+        sleep 0.2
+        kill -0 "$pid" 2>/dev/null || break
+        if alive && run health >/dev/null 2>&1; then
+            trap - EXIT
+            exit 0
+        fi
+    done
+    fail '管理服务未就绪，请检查应用数据目录和 service.log。'
+)
+
+case "$action" in
+    install)
+        prepare
+        validate
+        if [[ ! -e "$data/admin.json" ]]; then
+            printf '%s' "$initial" | run init-admin || fail '管理密码初始化失败，请检查密码长度、目录权限和原有凭据。'
+        fi
+        ;;
+    validate) validate ;;
+    configure)
+        validate
+        if running && [[ "$web" != "$oldweb" || "$mixed" != "$oldmixed" ]]; then
+            stop
+            if ! start; then
+                web=$oldweb
+                mixed=$oldmixed
+                start
+                fail "新配置启动失败，已恢复原服务。请在应用设置中重新保存端口 $web 和 $mixed。"
+            fi
+        fi
+        ;;
+    before-upgrade)
+        if running; then
+            stop
+            : > "$var/resume-on-upgrade"
+        fi
+        ;;
+    after-upgrade)
+        if [[ -f "$var/resume-on-upgrade" ]]; then
+            start
+            rm -f -- "$var/resume-on-upgrade"
+        fi
+        ;;
+    start) start ;;
+    status) running || exit 3 ;;
+    stop) stop ;;
+    *) exit 1 ;;
+esac

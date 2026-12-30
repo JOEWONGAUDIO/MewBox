@@ -1,0 +1,3 @@
+PASS install, private admin credentials, no proxy password, repeat start and invalid input
+PASS port change and upgrade with running and stopped service
+PASS stale PID, private temporary files and uninstall hooks

@@ -1,0 +1,3 @@
+#!/bin/bash
+case "${1:-}" in start|stop|status) ;; *) exit 1 ;; esac
+exec /bin/bash "${TRIM_APPDEST:?}/service" "$1"

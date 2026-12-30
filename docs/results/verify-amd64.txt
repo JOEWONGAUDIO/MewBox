@@ -1,0 +1,15 @@
+true  导入模拟订阅  1 个策略组 · 2 个本地 HTTP 节点
+true  启动 Mihomo  v1.19.36 · DIRECT · HTTP + SOCKS5
+true  Mihomo 访问限制  拦截非测试端口和未授权的控制请求
+true  Mihomo 线路切换  DIRECT → REJECT → DIRECT → A → B
+true  Mihomo → Concord  v0.1.1 · B · HTTP + SOCKS5
+true  Concord 访问限制  拦截非测试端口和未授权的控制请求
+true  Concord 线路切换  DIRECT → REJECT → DIRECT → A → B
+true  Concord → Mihomo  v1.19.36 · B · HTTP + SOCKS5
+true  损坏的 YAML  已拦截 · 原进程和线路 B 持续可用
+true  空策略组  已拦截 · 原进程和线路 B 持续可用
+true  节点 B 缺失  已拦截 · 原进程和线路 B 持续可用
+true  订阅试图修改管理端口  已拦截 · 原进程和线路 B 持续可用
+true  实际出口错误时回滚  控制器显示 A，源站识别为 B，已恢复 Mihomo / B
+true  中断后从磁盘恢复  忽略未完成的写入 · 恢复 Mihomo / B
+PASS linux/amd64 · 14 checks

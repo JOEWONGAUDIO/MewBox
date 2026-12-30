@@ -1,0 +1,16 @@
+appname=mewbox
+version=0.1.0
+display_name=MewBox
+desc=在局域网内管理 Mihomo 和 Concord 双内核，支持订阅、线路切换和可选身份认证的 HTTP、SOCKS5 代理。代理端口仅限可信局域网使用。
+platform=@PLATFORM@
+source=thirdparty
+maintainer=JoeWongAudio
+distributor=MewBox
+os_min_version=1.2.1200
+desktop_uidir=ui
+desktop_applaunchname=mewbox.Application
+service_port=${wizard_web_port},${wizard_proxy_port}
+checkport=true
+ctl_stop=true
+disable_authorization_path=true
+changelog=MewBox 首版，支持管理订阅、选择代理线路、切换 Mihomo 和 Concord 内核。

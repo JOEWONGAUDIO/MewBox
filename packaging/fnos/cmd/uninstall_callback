@@ -1,0 +1,3 @@
+#!/bin/bash
+# fnOS controls removal of the package directories. Never delete user paths.
+exit 0

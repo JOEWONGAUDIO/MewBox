@@ -1,0 +1,18 @@
+name: mewbox
+services:
+  mewbox:
+    image: mewbox:${IMAGE_TAG:-local}
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-9090}:9090/tcp"
+      - "${PROXY_PORT:-7890}:7890/tcp"
+    volumes:
+      - "${DATA_PATH:-./data}:/data"
+    # Match the owner of your NAS folder if its ACL requires a different UID.
+    user: "${APP_UID:-10001}:${APP_GID:-10001}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
