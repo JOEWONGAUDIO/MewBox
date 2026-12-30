@@ -1,6 +1,6 @@
 # MewBox 使用指南
 
-[项目首页](../README.md) · [下载 0.1.0](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.0) · [Docker Compose](#docker-compose) · [开发与复测](#开发与复测)
+[项目首页](../README.zh-CN.md) · [下载 0.1.0](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.0) · [Docker Compose](#docker-compose) · [开发与复测](#开发与复测)
 
 在浏览器里管理 NAS 的代理订阅、切换线路或选择 Mihomo 和 Concord 内核。局域网设备选择 HTTP 或 SOCKS5，填写 NAS 地址和代理端口就能共用面板里选好的线路。
 

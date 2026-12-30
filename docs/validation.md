@@ -1,6 +1,6 @@
 # MewBox v0.1.0 验证记录
 
-[部署说明](../README.md) · [飞牛原生版](fnos.md) · [飞牛实机验收清单](fnos-checklist.md)
+[部署说明](../README.zh-CN.md) · [飞牛原生版](fnos.md) · [飞牛实机验收清单](fnos-checklist.md)
 
 新包测试使用 Intel Mac、本地 Linux AMD64 虚拟机、Docker 29.5.2 和 QEMU 用户态 ARM64 模拟。订阅、凭据和代理节点均为临时测试数据。FPK 通过 Linux 下的专用普通账号模拟安装和服务管理，未使用飞牛开发者证书签名。新版尚未在飞牛应用中心、物理 ARM 设备或实际服务商订阅上验收。
 

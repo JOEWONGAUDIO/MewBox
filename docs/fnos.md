@@ -1,6 +1,6 @@
 # MewBox v0.1.0 飞牛原生安装指南
 
-[Docker 部署](../README.md) · [实机验收清单](fnos-checklist.md) · [验证记录](validation.md) · [原生登录页](screenshots/fnos-login.png) · [仪表盘](screenshots/dashboard.png)
+[Docker 部署](../README.zh-CN.md#docker-部署) · [实机验收清单](fnos-checklist.md) · [验证记录](validation.md) · [原生登录页](screenshots/fnos-login.png) · [仪表盘](screenshots/dashboard.png)
 
 MewBox 的 FPK 包含管理网页、Go 服务、[Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36)、[Concord v0.1.1+3](https://github.com/concord-net/concord/releases/tag/v0.1.1%2B3) 和[私有运行库](fpk-runtime.md)。应用使用飞牛专用账号运行，无需安装 Docker、启用 TUN 或创建共享目录。手机和电脑需手动设置代理，共用 NAS 上选择的线路。
 

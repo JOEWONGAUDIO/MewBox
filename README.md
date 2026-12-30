@@ -1,69 +1,70 @@
 <p align="center">
-  <img src="web/src/brand.png" alt="MewBox 小猫图标" width="104">
+  <img src="web/src/brand.png" alt="MewBox cat logo" width="104">
 </p>
 <h1 align="center">MewBox</h1>
-<p align="center"><strong>在 NAS 上管理代理，让家里的设备共用一条线路。</strong></p>
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><strong>Run a proxy on your NAS. Switch routes for your devices from one dashboard.</strong></p>
 <p align="center">
-  <a href="https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.0">下载 0.1.0</a> ·
-  <a href="docs/fnos.md">飞牛安装</a> ·
-  <a href="#docker-部署">Docker 部署</a> ·
-  <a href="docs/guide.md">使用指南</a> ·
+  <a href="https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.0">Download 0.1.0</a> ·
+  <a href="#docker">Docker</a> ·
+  <a href="#native-fnos-app">fnOS</a> ·
+  <a href="#connect-a-device">Connect a device</a> ·
   <a href="LICENSE">GPL-3.0</a>
 </p>
 
-MewBox 是一个运行在 NAS 上的网页代理管理面板，内置 **Mihomo** 和 **Concord**。在浏览器里导入订阅、测试延迟、选择节点，再把手机、电脑或应用的 HTTP / SOCKS5 代理指向 NAS。以后在网页切换线路，已接入设备的新连接就会使用新线路。
+MewBox is a self-hosted web dashboard for **Mihomo** and **Concord**. Import your subscription, test latency, and choose a proxy server in your browser. Point your phone, computer, or app at the HTTP or SOCKS5 proxy on your NAS. When you switch servers in MewBox, new connections from those devices follow your selection.
 
-**MewBox 只处理主动接入的流量。** 它不会接管 NAS 的系统流量，也不会修改路由或 DNS。你需要自备订阅或节点。
+**Only devices and apps you configure use the proxy.** MewBox leaves the NAS routing table and DNS settings unchanged. You supply your own subscription or proxy servers.
 
-![MewBox 桌面仪表盘，可查看当前节点、代理地址、出口 IP、实时流量与运行内核](docs/screenshots/dashboard.png)
+![MewBox dashboard showing the selected proxy, LAN address, public IP, active core, and traffic](docs/screenshots/en/dashboard.png)
 
-## 在网页里能做什么
+## Features
 
-- **管理订阅**　通过公网 HTTPS 更新订阅，或手动导入 Clash YAML、节点链接和 Base64 列表。每份订阅可单独设置更新周期，默认为 24 小时，可选 1–168 小时。
-- **测速与切线**　搜索、收藏节点，批量测速，或一键选出本轮延迟最低的可用节点。支持规则、全局和直连模式。
-- **查看连接**　检查出口 IP、网络类型、实时流量和连接来源，按需断开旧连接。小猫的表情和卡片颜色会随代理状态变化。
-- **管理服务**　切换内核，设置开机后自动开启代理，选择是否要求设备提供代理密码。界面可跟随系统，也可切换简体中文、繁體中文、English、日本語和 한국어。
+- **Manage subscriptions.** Fetch subscriptions from public HTTPS URLs or import Clash YAML, individual proxy links, and Base64 lists. Set each subscription to refresh every 1–168 hours. The default is 24 hours.
+- **Choose a route.** Search for servers, save favorites, or test latency in bulk. Auto-select tests the available servers and picks the one with the lowest latency. Switch between Rule, Global, and Direct modes.
+- **Monitor connections.** Check your public IP, network type, traffic, and connected devices. Close individual connections when needed. The cat on the dashboard changes expression when the proxy starts or stops.
+- **Customize startup and access.** Switch cores, start the proxy automatically with MewBox, and set an optional proxy password. The dashboard follows your system language by default and supports English, Simplified Chinese, Traditional Chinese, Japanese, and Korean.
 
-| 手机仪表盘 | 节点选择 | 系统设置 |
+| Dashboard | Proxies | Settings |
 | :---: | :---: | :---: |
-| ![手机查看出口 IP 和流量](docs/screenshots/egress-mobile.png) | ![手机搜索和选择节点](docs/screenshots/mobile.png) | ![手机设置自启、主题和语言](docs/screenshots/settings-mobile.png) |
+| ![Public IP and traffic on a phone](docs/screenshots/en/egress-mobile.png) | ![Search and select a proxy on a phone](docs/screenshots/en/mobile.png) | ![Startup, appearance, and language settings](docs/screenshots/en/settings-mobile.png) |
 
 <details>
-<summary>查看更多截图 · 首次设置、飞牛登录和小猫捂眼</summary>
+<summary>More screenshots · First launch and sign-in</summary>
 
-| Docker 首次创建管理员 | 飞牛安装后登录 |
+| Create an admin account on Docker | Sign in on fnOS |
 | :---: | :---: |
-| ![Docker 首次创建管理员](docs/screenshots/docker-setup.png) | ![飞牛管理员登录](docs/screenshots/fnos-login.png) |
+| ![Docker account setup](docs/screenshots/en/docker-setup.png) | ![Native fnOS sign-in](docs/screenshots/en/fnos-login.png) |
 
-![显示密码时小猫会捂住眼睛](docs/screenshots/covered.png)
+![The cat covers its eyes when you reveal your password](docs/screenshots/en/covered.png)
 
 </details>
 
-## 下载 0.1.0
+## Download 0.1.0
 
-按 NAS 的处理器架构和部署方式选一个文件。截图中的 IP、端口和节点均为演示数据。
+Choose one file for your NAS processor and deployment method. The addresses and servers in the screenshots are examples.
 
-| NAS 处理器 | Docker 离线镜像 | 飞牛原生 FPK · 未签名调试包 |
+| NAS processor | Docker image | Native fnOS app · unsigned debug build |
 | --- | --- | --- |
-| Intel / AMD 64 位（x86_64） | [AMD64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-amd64.tar) | [AMD64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-amd64-debug.fpk) |
-| ARM 64 位（aarch64） | [ARM64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-arm64.tar) | [ARM64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-arm64-debug.fpk) |
+| Intel or AMD 64-bit (x86_64) | [AMD64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-amd64.tar) | [AMD64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-amd64-debug.fpk) |
+| 64-bit ARM (aarch64) | [ARM64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-arm64.tar) | [ARM64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-arm64-debug.fpk) |
 
-[全部发布文件](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.0) · [SHA-256 校验值](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/SHA256SUMS) · [验证记录](docs/validation.md) · [旧版迁移](docs/guide.md#从开发测试包迁移)
+[All release files](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.0) · [SHA-256 checksums](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/SHA256SUMS)
 
 > [!WARNING]
-> 只向可信局域网开放管理和代理端口。管理页默认使用 HTTP。**代理认证默认关闭**，能访问代理端口的设备都能使用这条线路。可在「系统设置 → 代理认证」设置独立密码。请妥善保管包含订阅和凭据的数据目录及备份。
+> Restrict both ports to trusted devices on your LAN. The dashboard uses HTTP by default. **Proxy authentication is off by default**, so anyone who can reach the proxy port can use it. Set a separate password under **Settings → Proxy authentication** if needed. Protect your data directory and backups, which contain subscriptions and credentials.
 
-### Docker 部署
+### Docker
 
-在 NAS 的 Docker 镜像管理中导入下载的 `.tar`，用导入的镜像创建容器。选用 bridge 网络，配置两个 TCP 端口和一个可写目录即可。容器默认使用 `10001:10001`，请确保它有权限写入目录。无需特权模式。
+Import the downloaded `.tar` in your NAS Docker manager and create a container from the image. Use bridge networking and map two TCP ports and one writable directory. The container runs as user and group `10001:10001` by default. Grant that user write access to the data directory. Privileged mode is unnecessary.
 
-| NAS 主机 | 容器内 | 用途 |
+| NAS host | Container | Purpose |
 | --- | --- | --- |
-| `9090/tcp` | `9090/tcp` | 浏览器管理页面 |
-| `7890/tcp` | `7890/tcp` | HTTP、HTTPS CONNECT 和 SOCKS5 共用 |
-| 专用数据目录 | `/data` | 配置、订阅、规则和凭据 |
+| `9090/tcp` | `9090/tcp` | Web dashboard |
+| `7890/tcp` | `7890/tcp` | HTTP, HTTPS CONNECT, and SOCKS5 |
+| Dedicated data directory | `/data` | Settings, subscriptions, rules, and credentials |
 
-也可以把 [compose.yaml](compose.yaml) 和离线镜像放在同一个目录里，以有权使用 Docker 的普通用户执行以下命令。ARM64 设备请将第一行的 `amd64` 改为 `arm64`。
+For Docker Compose, save [compose.yaml](compose.yaml) alongside the downloaded image. Run these commands as a regular user with Docker access. On ARM64, set `ARCH=arm64` on the first line.
 
 ```sh
 ARCH=amd64
@@ -73,28 +74,30 @@ IMAGE_TAG="0.1.0-${ARCH}" APP_UID="$(id -u)" APP_GID="$(id -g)" \
   docker compose up -d --no-build --pull never
 ```
 
-启动后立即打开 `http://NAS地址:9090/` 创建管理员账号和密码。**空数据目录的首位设置者将成为管理员**，请在可信设备上完成这一步。[Docker 详细配置](docs/guide.md#在飞牛-docker-试用)
+Open `http://<NAS-IP>:9090/` from a trusted device as soon as the container starts. **The first person to complete setup on an empty data directory becomes the administrator.** Create your admin username and password there.
 
-### 飞牛原生安装
+### Native fnOS app
 
-适用于 **fnOS 1.2.1200 及以上**。当前 FPK 为未签名的本地调试构建，仅供测试。此次构建尚未在飞牛应用中心或实体 ARM 设备完成验收。使用前请核对 SHA-256 并备份数据。
+The FPK requires **fnOS 1.2.1200 or later**. Both packages are unsigned debug builds for local testing. This release still needs validation in the fnOS App Center and on physical ARM devices. Verify the SHA-256 checksum and back up your data before installation.
 
-在「应用中心 → 手动安装」选择对应架构的 FPK，核对开发者 `JoeWongAudio`，设置两个端口和管理密码。启动后点击桌面上的 MewBox，直接使用安装时设置的密码登录。无需安装 Docker。[飞牛安装指南](docs/fnos.md) · [实机验收清单](docs/fnos-checklist.md)
+1. Open **App Center → Manual installation** and choose the FPK for your processor.
+2. Check that the developer is `JoeWongAudio`. Set the dashboard port, proxy port, and admin password in the installer.
+3. Start MewBox and open it from the fnOS desktop. Sign in with the password you set during installation. The native app runs without Docker.
 
-## 让设备接入
+## Connect a device
 
-1. 首次登录时阅读使用声明，输入页面显示的确认短语。在「订阅管理」导入自己的订阅或节点。
-2. 到「代理节点」选择线路，回到仪表盘点击电源键。看到「运行中」后，复制卡片里的**代理地址**。
-3. 在手机、电脑或应用里选择 HTTP 或 SOCKS5，服务器填写 NAS 的局域网 IP，端口填写主机代理端口，默认 `7890`。如果打开了[代理认证](docs/guide.md#代理认证)，填写用户名 `nas` 和单独设置的代理密码。
-4. 在已配置代理的应用中访问 `http://check.mewbox.test/`。看到「设备已接入 NAS 代理」后，再打开平时使用的网站，确认外部线路可用。SOCKS5 请使用代理端域名解析。
+1. At first sign-in, read the notice and type the confirmation phrase shown on screen. Open **Subscriptions** and import your subscription or proxy list.
+2. Choose a server under **Proxies**. On the **Dashboard**, click the power button. When the status reads **Running**, copy the **Proxy address**.
+3. Select HTTP or SOCKS5 in your device or app. Enter the NAS LAN address and the host proxy port, which defaults to `7890`. If you enabled proxy authentication, use the username `nas` and your separate proxy password.
+4. Open `http://check.mewbox.test/` through the configured proxy. This checks the connection to your NAS. Then open a website you normally use to verify the upstream connection. For SOCKS5, enable remote DNS resolution.
 
-**使用范围**　当前仅转发 TCP，不支持 UDP、TUN 或透明网关。导入时会筛选受支持的节点，第三方规则和策略组不会自动导入。[协议与导入限制](docs/guide.md#支持范围) · [设备检查与自动恢复](docs/guide.md#设备检查与自动恢复)
+**Protocol support.** MewBox forwards TCP traffic only. It does not support UDP forwarding, TUN, or transparent gateway mode. Imports keep supported proxies and skip third-party rule sets and policy groups.
 
-**出口 IP 与隐私**　打开仪表盘会自动请求 [ipnet.coffee](https://ipnet.coffee/api/docs)，该服务会看到本次查询的公网 IP。代理停止时显示 NAS 直连出口，运行时按当前规则查询，结果可能仍是直连地址。住宅、机房等类型为估计值。该查询服务[仅供个人非商业使用](https://ipnet.coffee/api/terms)。[查询与刷新机制](docs/guide.md#自动显示出口-ip)
+**Public IP and privacy.** Opening the dashboard automatically sends a request to [ipnet.coffee](https://ipnet.coffee/api/docs), which sees the public IP used for the lookup. When the proxy is stopped, this is the direct public IP of your NAS. When it is running, the lookup follows the active routing rules and may still go direct. Network classifications such as residential or hosting are estimates. The lookup service is [for personal, noncommercial use](https://ipnet.coffee/api/terms).
 
-## 开发与贡献
+## Development and contributions
 
-Docker 和飞牛版共用 Go 服务与 Vue 3 / TypeScript 网页。使用 Go 1.25+、Node.js 24、pnpm 11.25.0 和 Make，在仓库根目录执行下列命令。完整依赖与测试方式见[开发与复测](docs/guide.md#开发与复测)和[飞牛打包](docs/fnos.md#开发者复测)。
+Docker and fnOS share a Go backend and a Vue 3 / TypeScript frontend. Install Go 1.25+, Node.js 24, pnpm 11.25.0, Make, curl, gzip, and a SHA-256 utility. From the repository root, run the following commands.
 
 ```sh
 make ui
@@ -103,10 +106,14 @@ make test
 go run ./cmd/mewbox serve
 ```
 
-本地开发默认访问 `http://127.0.0.1:8080/`。欢迎提交 [Issue](https://github.com/JOEWONGAUDIO/MewBox/issues) 或 Pull Request。请提供版本、安装方式、处理器架构和复现步骤，并遮盖截图或日志中的订阅地址、节点凭据、令牌和个人 IP。
+The development server listens on `http://127.0.0.1:8080/` by default.
 
-## 许可与致谢
+[Issues](https://github.com/JOEWONGAUDIO/MewBox/issues) and pull requests are welcome. **Write commit subjects and bodies in English.** For bug reports, include the version, deployment method, CPU architecture, and steps to reproduce the problem. Remove subscription URLs, credentials, tokens, and personal IP addresses from logs and screenshots.
 
-© JoeWongAudio。MewBox 自有代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。分发修改版时，请按相同许可提供对应源码。
+Detailed guides in Simplified Chinese cover [configuration and troubleshooting](docs/guide.md), [fnOS packaging](docs/fnos.md), [test results](docs/validation.md), and [hardware validation](docs/fnos-checklist.md).
 
-感谢 [Mihomo](https://github.com/MetaCubeX/mihomo) 和 [Concord](https://github.com/concord-net/concord) 提供代理内核，也感谢 [FlClash](https://github.com/concord-net/FlClash) 带来的交互设计灵感。MewBox 是独立项目。各第三方组件保留各自的版权和许可，详见[内核与运行库声明](THIRD_PARTY_NOTICES.md)和[应用依赖与图形素材](licenses/app/README.md)。
+## License and credits
+
+© JoeWongAudio. MewBox's own code is licensed under the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`). If you distribute a modified version, provide the corresponding source under the same license.
+
+Thanks to [Mihomo](https://github.com/MetaCubeX/mihomo) and [Concord](https://github.com/concord-net/concord) for the proxy cores and to [FlClash](https://github.com/concord-net/FlClash) for interface inspiration. MewBox is an independent project. Third-party components retain their respective copyrights and licenses. See [third-party notices](THIRD_PARTY_NOTICES.md) and [application dependencies and artwork](licenses/app/README.md).
