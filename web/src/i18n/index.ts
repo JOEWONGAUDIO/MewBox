@@ -40,6 +40,7 @@ export const consentPhrase = computed(() => t('我知道需要自备节点'))
 // The API also serves older panels and scripts. Translate its fixed messages
 // on display, including historical events when the language changes.
 const details: [RegExp, string][] = [
+  [/^测速超时已设为 (\d+) 秒$/, '测速超时已设为 {0} 秒'],
   [/^已选择节点 (.+)$/u, '已选择节点 {0}'],
   [/^已选择内核 (.+)$/u, '已选择内核 {0}'],
   [/^订阅 #(\d+) 已载入 (\d+) 个节点，跳过 (\d+) 个$/, '订阅 #{0} 已载入 {1} 个节点，跳过 {2} 个'],

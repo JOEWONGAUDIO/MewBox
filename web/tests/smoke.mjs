@@ -1,5 +1,6 @@
 import { checkLogin, checkProxyAuth } from './access.mjs'
 import { checkModeChanges, mockEgress } from './egress.mjs'
+import { checkSubscriptionSafety, checkDelayTimeout, checkDelayFeedback } from './probes.mjs'
 import './catalog.mjs'
 import { checkPhrases, checkLanguages } from './languages.mjs'
 import { strict as assert } from 'node:assert'
@@ -25,7 +26,10 @@ const webPort = await port(),
   proxyPort = await port()
 const base = 'http://127.0.0.1:' + webPort + '/'
 const dir = await mkdtemp(join(tmpdir(), 'mewbox-ui-'))
-const native = process.env.VITE_TARGET === 'fnos'
+const synology = process.env.VITE_TARGET === 'synology'
+const native = synology || process.env.VITE_TARGET === 'fnos'
+const target = native ? process.env.VITE_TARGET : 'docker'
+const edition = synology ? 'DSM' : native ? 'fnOS' : 'Docker'
 const product = 'MewBox'
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 const binary = resolve('../.local/ui-test-bin')
@@ -98,14 +102,14 @@ async function openPage(width, probeRequests = []) {
   )
   const first = !native && width === 320
   await checkLogin(p, width, first)
-  assert.equal(await p.locator('.edition').innerText(), native ? 'fnOS' : 'Docker')
+  assert.equal(await p.locator('.edition').innerText(), edition)
   assert.equal(await p.locator('#admin-username').count(), native ? 0 : 1)
   assert.equal(await p.locator('#admin-confirm').count(), Number(first))
   if (native) {
     await p.locator('.welcome summary').click()
     const help = await p.locator('.welcome .auth').innerText()
     await p.locator('.welcome summary').click()
-    assert.match(help, /安装向导/)
+    assert.match(help, synology ? /DSM 套件安装向导/ : /飞牛安装向导/)
     assert.doesNotMatch(help, /Docker|admin-password\.txt|挂载/)
   } else {
     assert.equal(await p.locator('.welcome summary').count(), 0)
@@ -189,6 +193,7 @@ async function layouts() {
     assert.equal(await p.title(), title + ' · ' + product)
     if (native)
       assert.doesNotMatch(await p.locator('main').innerText(), /Docker|容器|端口映射|admin-password\.txt/)
+    if (synology) assert.doesNotMatch(await p.locator('main').innerText(), /飞牛|fnOS/)
     for (const width of [320, 360, 390, 768, 826, 960, 961, 1024, 1280, 1440]) {
       await p.setViewportSize({ width, height: 850 })
       const issues = await p.evaluate((selector) => {
@@ -260,7 +265,7 @@ async function deviceAccess(p, engine) {
   assert.equal(await portInput.isEditable(), !native)
   if (native) {
     assert.equal(await portInput.inputValue(), proxyPort)
-    await p.getByText(/飞牛应用设置/).waitFor()
+    await p.getByText(synology ? /DSM 套件的代理端口固定为 7890/ : /飞牛应用设置/).waitFor()
   } else await portInput.fill(proxyPort)
   if (!native || (await hostInput.inputValue()) !== '127.0.0.1') {
     await hostInput.fill('')
@@ -447,8 +452,12 @@ async function interactions(width) {
   await egress.getByText('未知', { exact: true }).waitFor()
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
   await go('settings')
+  await checkDelayTimeout(p, base)
   await setAutoStart(p, true, false)
-  assert.match(await p.locator('#startup-help').innerText(), native ? /飞牛系统/ : /容器/)
+  assert.match(
+    await p.locator('#startup-help').innerText(),
+    synology ? /DSM 套件中心/ : native ? /飞牛系统/ : /容器/
+  )
   await capture('settings')
   await home()
   await act('导入订阅')
@@ -498,11 +507,15 @@ async function interactions(width) {
     .evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))
   assert.ok(Math.abs(lines - 2) < 0.1, 'Expected the long node name to occupy two lines')
   await capture('nodes')
+  await checkDelayFeedback(p, base)
   await act('收藏 ' + routeName)
   await p.locator('.star.starred').waitFor()
   await go('cores')
   await act('查看版本信息')
-  assert.match(await p.locator('dialog').innerText(), native ? /MewBox/ : /Docker 镜像/)
+  assert.match(
+    await p.locator('dialog').innerText(),
+    synology ? /DSM 套件中心更新 MewBox/ : native ? /MewBox/ : /Docker 镜像/
+  )
   await p.keyboard.press('Escape')
   await act('切换至 Concord')
   await p.keyboard.press('Escape')
@@ -605,7 +618,7 @@ async function interactions(width) {
   assert.ok((await hero()).includes(addr + ':' + proxyPort))
   assert.equal(await p.locator('.hero .auth-badge').count(), 0)
   assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark')
-  const preferences = native ? 'mewbox.fnos.preferences' : 'mewbox.docker.preferences'
+  const preferences = `mewbox.${target}.preferences`
   assert.equal(await p.evaluate((key) => JSON.parse(localStorage.getItem(key))?.theme, preferences), 'dark')
   assert(!(await p.evaluate(() => JSON.stringify(localStorage).includes('sample-secret'))))
   await go('subs')
@@ -613,6 +626,7 @@ async function interactions(width) {
   await confirm('danger')
   await p.getByText('添加第一份订阅').waitFor()
   await uriSubscription(p)
+  await checkSubscriptionSafety(p, base)
   await go('cores')
   await act('切换至 Mihomo')
   await confirm()
@@ -668,7 +682,7 @@ try {
     await p.close()
   }
   await layouts()
-  await checkLanguages(browser, base, password, Object.keys(titles), errors, username)
+  await checkLanguages(browser, base, password, Object.keys(titles), errors, username, target)
   for (const width of [1280, 390]) await interactions(width)
   assert.deepEqual(errors, [])
   console.log('No unexpected browser errors or external requests')

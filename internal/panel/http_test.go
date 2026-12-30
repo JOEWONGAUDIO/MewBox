@@ -181,10 +181,14 @@ func TestPanelHTTPLoginLimit(t *testing.T) {
 
 type httpProbeStub struct {
 	*planStub
+	timeout int
 	onProbe func() (int, error)
 }
 
-func (r *httpProbeStub) Delay(_ context.Context, _ string) (int, error) { return r.onProbe() }
+func (r *httpProbeStub) Delay(_ context.Context, _ string, timeout int) (int, error) {
+	r.timeout = timeout
+	return r.onProbe()
+}
 
 func TestPanelHTTPRevisionAndDelay(t *testing.T) {
 	s, r := serviceFixture(t, t.TempDir())
@@ -216,13 +220,13 @@ func TestPanelHTTPRevisionAndDelay(t *testing.T) {
 	if len(s.delays) != 0 {
 		t.Fatal("invalid probe modified cached delays")
 	}
-	if probe("B", s.cfg.Revision, 200) != 12 || s.delays["B"] != 12 {
+	if probe("B", s.cfg.Revision, 200) != 12 || s.delays["B"].Delay != 12 {
 		t.Fatal("probe result was not cached")
 	}
 	stub := &httpProbeStub{planStub: r}
 	s.core = stub
 	stub.onProbe = func() (int, error) { return 0, errors.New("timeout") }
-	if probe("A", s.cfg.Revision, 200) != -1 || s.delays["A"] != -1 {
+	if probe("A", s.cfg.Revision, 200) != -1 || s.delays["A"].Delay != -1 {
 		t.Fatal("failed probe did not report an unavailable delay")
 	}
 	stub.onProbe = func() (int, error) {
@@ -230,7 +234,7 @@ func TestPanelHTTPRevisionAndDelay(t *testing.T) {
 		return 99, nil
 	}
 	probe("B", s.cfg.Revision, 409)
-	if s.delays["B"] == 99 {
+	if s.delays["B"].Delay == 99 {
 		t.Fatal("a stale probe overwrote the new revision")
 	}
 	commitAction(t, s, command{Action: "stop"})

@@ -23,6 +23,7 @@ import {
   chooseFastest,
   action,
   measure,
+  delayFailure,
   checking,
   navigate,
   subscription,
@@ -46,6 +47,19 @@ const shown = computed(() => {
   return list
 })
 const starred = (i: number) => state.favorites.includes(i)
+const failures = computed(() => {
+  const groups = new Map<string, { label: string; detail: string; count: number }>()
+  let total = 0
+  for (const node of shown.value) {
+    if (node.delay >= 0) continue
+    const reason = delayFailure(node.delayReason)
+    const group = groups.get(reason.label)
+    if (group) group.count++
+    else groups.set(reason.label, { ...reason, count: 1 })
+    total++
+  }
+  return { total, groups: [...groups.values()] }
+})
 function star(i: number) {
   return action('favorite', { name: nodes.value[i - 1].name })
 }
@@ -132,6 +146,13 @@ function clearFilters() {
       {{ !state.running ? t('代理已停止，线路将在启动后生效。') : '' }}
       {{ state.mode === 'direct' ? t('选择节点会自动切回规则模式。') : '' }}
     </div>
+    <details v-if="failures.total && !checking.length" class="failure-summary">
+      <summary>{{ t('测速失败（{count}）· 查看原因', { count: failures.total }) }}</summary>
+      <p v-for="group in failures.groups" :key="group.label">
+        <strong>{{ group.label }} × {{ group.count }}</strong>
+        {{ group.detail }}
+      </p>
+    </details>
     <div class="node-list">
       <article
         v-for="n in shown"
@@ -165,14 +186,14 @@ function clearFilters() {
           class="delay"
           @click="measure(n.id)"
           :aria-label="t('测速 {name}', { name: n.name })"
-          :class="{ slow: n.delay > 100 }"
+          :class="{ slow: n.delay > 100, failed: n.delay < 0, pending: n.delay === 0 }"
           :disabled="!state.running || !!checking.length"
-          :title="t('测量延迟')"
+          :title="n.delay < 0 ? delayFailure(n.delayReason).detail : t('测量延迟')"
         >
           <LoaderCircle v-if="checking.includes(n.id)" :size="15" class="spin" />
           <template v-else>
             <Wifi :size="14" />
-            {{ n.delay > 0 ? n.delay + ' ms' : n.delay < 0 ? t('失败') : t('未测') }}
+            {{ n.delay > 0 ? n.delay + ' ms' : n.delay < 0 ? delayFailure(n.delayReason).label : t('未测') }}
           </template>
         </button>
       </article>
@@ -344,6 +365,31 @@ function clearFilters() {
 }
 .delay.slow {
   color: #d18b24;
+}
+.delay.pending {
+  color: var(--muted);
+}
+.delay.failed,
+.failure-summary summary {
+  color: var(--red);
+}
+.failure-summary {
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--red) 6%, var(--panel));
+}
+.failure-summary summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.failure-summary p {
+  margin-top: 8px;
+  line-height: 1.6;
+}
+.failure-summary strong {
+  margin-right: 6px;
+  font-weight: 600;
 }
 .delay:hover,
 .star:hover {

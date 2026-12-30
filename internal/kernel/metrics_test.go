@@ -75,7 +75,7 @@ func TestLiveDelayKernels(t *testing.T) {
 			if err := l.Activate(ctx, plan); err != nil {
 				t.Fatal(err)
 			}
-			ms, err := l.delay(ctx, name, node.URL+"/generate_204")
+			ms, err := l.delay(ctx, name, node.URL+"/generate_204", 5)
 			if err != nil || ms < 20 || !reached.Load() {
 				t.Fatalf("probe got %d ms, reached=%t: %v", ms, reached.Load(), err)
 			}

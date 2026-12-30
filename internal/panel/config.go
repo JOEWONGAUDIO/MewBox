@@ -3,6 +3,7 @@ package panel
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"net/netip"
 	"net/url"
@@ -20,6 +21,7 @@ import (
 // Only this private document contains the source URLs and proxy credentials.
 // Never send it to the management UI, even on a failed update.
 type config struct {
+	DelayTimeout  int
 	Revision      int64
 	Engine        kernel.Engine
 	Mode          string
@@ -37,6 +39,7 @@ type profile struct {
 	ID                  int
 	Name, URL, Selected string
 	Auto                bool
+	SkipCertVerify      bool
 	IntervalHours       int
 	Updated             int64
 	Favorites           []string
@@ -82,7 +85,7 @@ func (p *profile) due(now time.Time) bool {
 }
 
 func initial() config {
-	return config{Revision: 1, Next: 1, Engine: kernel.Mihomo, Mode: "rule", Port: 7890, Rules: []Rule{{1, "MATCH", "", nodePolicy, true}}}
+	return config{DelayTimeout: kernel.DefaultDelayTimeout, Revision: 1, Next: 1, Engine: kernel.Mihomo, Mode: "rule", Port: 7890, Rules: []Rule{{1, "MATCH", "", nodePolicy, true}}}
 }
 func (c config) find(id int) *profile {
 	for i := range c.Profiles {
@@ -110,11 +113,33 @@ func (p *profile) update(data subscription.Result) error {
 	p.Data = data
 	p.Updated = time.Now().UnixMilli()
 	p.retryAfter = time.Time{}
+	p.reconcileSelection()
+	return nil
+}
+
+func (p *profile) reconcileSelection() {
 	if !p.has(p.Selected) {
-		p.Selected, _ = data.Nodes[0]["name"].(string)
+		p.Selected, _ = p.Data.Nodes[0]["name"].(string)
 	}
 	p.Favorites = slices.DeleteFunc(slices.Clone(p.Favorites), func(n string) bool { return !p.has(n) })
-	return nil
+}
+
+// Old caches may contain announcements. Leave an all-notice legacy profile
+// intact so a failed or expired subscription cannot block application startup.
+func (p *profile) filterCachedNotices() {
+	nodes := p.Data.Nodes
+	keep := make([]map[string]any, 0, len(nodes))
+	for _, n := range nodes {
+		name, _ := n["name"].(string)
+		if !subscription.IsProviderNotice(name) {
+			keep = append(keep, n)
+		}
+	}
+	if len(keep) > 0 && len(keep) != len(nodes) {
+		p.Data.Notices += len(nodes) - len(keep)
+		p.Data.Nodes = keep
+		p.reconcileSelection()
+	}
 }
 func validDomain(s string) bool {
 	if len(s) > 253 {
@@ -203,6 +228,9 @@ func ruleLines(rules []Rule) ([]string, error) {
 	return lines, nil
 }
 func (c config) validate() error {
+	if !kernel.ValidDelayTimeout(c.DelayTimeout) {
+		return errors.New("测速超时仅支持 5、10 或 15 秒")
+	}
 	if c.ProxyAuth || c.ProxyPassword != "" {
 		if err := validateProxyPassword(c.ProxyPassword); err != nil {
 			return err
@@ -249,11 +277,48 @@ func (c config) validate() error {
 func (c config) plan() kernel.Plan {
 	p := c.find(c.Active)
 	lines, _ := ruleLines(c.Rules)
-	plan := kernel.Plan{Engine: c.Engine, Mode: c.Mode, Selected: p.Selected, Nodes: p.Data.Nodes, Rules: lines}
+	plan := kernel.Plan{Engine: c.Engine, Mode: c.Mode, Selected: p.Selected, Nodes: p.runtimeNodes(), Rules: lines}
 	if c.ProxyAuth {
 		plan.Auth = proxyUsername + ":" + c.ProxyPassword
 	}
 	return plan
+}
+
+// Apply only the administrator's per-profile decision. Stored input stays
+// strict, including during a failed activation or rollback to an older plan.
+func (p profile) runtimeNodes() []map[string]any {
+	if !p.SkipCertVerify {
+		return p.Data.Nodes
+	}
+	nodes := slices.Clone(p.Data.Nodes)
+	for i, n := range nodes {
+		if n["fingerprint"] != nil || n["reality-opts"] != nil {
+			continue
+		}
+		switch n["type"] {
+		case "trojan", "hysteria2", "anytls":
+			// TLS is implicit.
+		case "http", "socks5", "vmess", "vless":
+			if n["tls"] != true {
+				continue
+			}
+		case "ss":
+			opts, _ := n["plugin-opts"].(map[string]any)
+			if n["plugin"] != "v2ray-plugin" || opts["tls"] != true || opts["fingerprint"] != nil {
+				continue
+			}
+			nodes[i] = maps.Clone(n)
+			opts = maps.Clone(opts)
+			opts["skip-cert-verify"] = true
+			nodes[i]["plugin-opts"] = opts
+			continue
+		default:
+			continue
+		}
+		nodes[i] = maps.Clone(n)
+		nodes[i]["skip-cert-verify"] = true
+	}
+	return nodes
 }
 
 func (p profile) public() map[string]any {
@@ -266,5 +331,6 @@ func (p profile) public() map[string]any {
 		expire = time.Unix(p.Data.Expire, 0).Format("2006-01-02")
 	}
 	return map[string]any{"id": p.ID, "name": p.Name, "host": host, "auto": p.Auto, "intervalHours": p.IntervalHours,
+		"skipCertVerify": p.SkipCertVerify, "notices": p.Data.Notices,
 		"updated": p.Updated, "count": len(p.Data.Nodes), "used": p.Data.Used, "total": p.Data.Total, "expire": expire, "skipped": p.Data.Skipped}
 }

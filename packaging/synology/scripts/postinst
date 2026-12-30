@@ -1,0 +1,12 @@
+#!/bin/bash
+# During upgrades DSM calls postinst again, without the first-install wizard.
+set -eu
+case "${SYNOPKG_PKG_STATUS:-}" in
+    UPGRADE|REPAIR)
+        if [[ ! -s "${SYNOPKG_PKGVAR:?}/data/admin.json" ]]; then
+            echo 'Missing MewBox credentials. Restore your original application data.' > "${SYNOPKG_TEMP_LOGFILE:-/dev/stderr}"
+            exit 1
+        fi
+        ;;
+esac
+exec /bin/bash "${SYNOPKG_PKGDEST:?}/dsm-service" install

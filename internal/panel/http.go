@@ -8,7 +8,14 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"mewbox/internal/kernel"
 )
+
+type probeResult struct {
+	Delay  int    `json:"delay"`
+	Reason string `json:"delayReason,omitempty"`
+}
 
 var ok = map[string]bool{"ok": true}
 
@@ -142,27 +149,32 @@ func (s *Panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.mu.Lock()
+		timeout, pid := s.cfg.DelayTimeout, s.pid
 		allowed := s.cfg.Revision == q.Revision && s.pid != 0 && s.cfg.find(s.cfg.Active).has(q.Name)
 		s.mu.Unlock()
 		if !allowed {
 			fail(w, 409, "内核已停止或节点列表已变更")
 			return
 		}
-		ms, err := s.core.Delay(r.Context(), q.Name)
+		ms, err := s.core.Delay(r.Context(), q.Name, timeout)
+		if r.Context().Err() != nil {
+			return
+		}
+		result := probeResult{Delay: ms}
 		if err != nil || ms <= 0 {
-			ms = -1
+			result = probeResult{Delay: -1, Reason: kernel.DelayReason(err)}
 		}
 		s.mu.Lock()
-		changed := s.cfg.Revision != q.Revision
+		changed := s.cfg.Revision != q.Revision || s.pid != pid
 		if !changed {
-			s.delays[q.Name] = ms
+			s.delays[q.Name] = result
 		}
 		s.mu.Unlock()
 		if changed {
 			fail(w, 409, errChanged.Error())
 			return
 		}
-		reply(w, 200, map[string]int{"delay": ms})
+		reply(w, 200, result)
 	default:
 		fail(w, 404, "接口不存在")
 	}

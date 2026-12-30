@@ -113,7 +113,7 @@ func TestLiveDelayParallelism(t *testing.T) {
 	results := make(chan error, 8)
 	for i := 0; i < 8; i++ {
 		go func() {
-			ms, err := l.Delay(ctx, name)
+			ms, err := l.Delay(ctx, name, 5)
 			if err == nil && ms != 39 {
 				err = fmt.Errorf("got %d ms", ms)
 			}

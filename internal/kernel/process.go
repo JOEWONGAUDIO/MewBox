@@ -33,6 +33,7 @@ type candidate struct {
 	binary, dir, secret, controller string
 	args                            []string
 	members                         []string
+	endpoints                       map[string]probeEndpoint
 	private                         bool
 	authenticated                   bool
 }
@@ -68,6 +69,13 @@ func prepareCore(ctx context.Context, dir, binDir string, engine Engine, control
 		return c, errors.New("unknown engine")
 	}
 	c.members = cfg.Groups[0].Members
+	if nodes, ok := cfg.Nodes.([]map[string]any); ok {
+		c.endpoints = make(map[string]probeEndpoint, len(nodes))
+		for _, n := range nodes {
+			name, _ := n["name"].(string)
+			c.endpoints[name] = endpointFor(n)
+		}
+	}
 	c.mixed = fmt.Sprintf("127.0.0.1:%d", cfg.Mixed)
 	c.authenticated = len(cfg.Authentication) > 0
 	c.binary = filepath.Join(binDir, string(engine))
@@ -214,14 +222,18 @@ func (p *process) request(ctx context.Context, method, path string, body []byte,
 	return p.requestWith(ctx, client, method, path, body, dest, 1<<20)
 }
 
-func (p *process) requestWith(ctx context.Context, httpClient *http.Client, method, path string, body []byte, dest any, maxBytes int64) error {
+func (p *process) do(ctx context.Context, httpClient *http.Client, method, path string, body []byte) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, "http://"+p.controller+path, bytes.NewReader(body))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+p.secret)
 	req.Header.Set("Content-Type", "application/json")
-	res, err := httpClient.Do(req)
+	return httpClient.Do(req)
+}
+
+func (p *process) requestWith(ctx context.Context, httpClient *http.Client, method, path string, body []byte, dest any, maxBytes int64) error {
+	res, err := p.do(ctx, httpClient, method, path, body)
 	if err != nil {
 		return err
 	}

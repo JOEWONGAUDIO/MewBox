@@ -98,6 +98,21 @@ stage=upgrade-stopped
 stopped
 echo "PASS port change and upgrade with running and stopped service"
 
+stage=shutdown-lock
+# Simulate a terminating process whose cmdline has disappeared while fd 8
+# still owns the lock. A live holder must continue to prevent cleanup.
+exec 8>>var/instance.lock
+flock -n 8
+mkdir "$TRIM_PKGTMP/mewbox/mewbox-live-5678"
+reject ./cmd/main stop
+[[ -d "$TRIM_PKGTMP/mewbox/mewbox-live-5678" ]]
+sleep 0.5 & holder=$!
+exec 8>&-
+./cmd/main stop
+wait "$holder"
+[[ ! -e "$TRIM_PKGTMP/mewbox/mewbox-live-5678" ]]
+echo "PASS delayed lock release and protection of a live instance"
+
 # A stale PID cannot authorize signalling another process.
 stage=stale-pid
 sleep 20 & other=$!

@@ -17,6 +17,7 @@ import {
   X,
   Activity,
   Check,
+  CircleAlert,
   Server,
   ChevronRight,
   Ellipsis,
@@ -32,6 +33,7 @@ import {
   consentRequired,
   logout,
   message,
+  toastFailed,
   pages,
   page,
   navigate,
@@ -234,7 +236,8 @@ function openInbox() {
     </div>
     <Transition name="toast">
       <div v-if="message" class="toast" role="status">
-        <Check :size="17" />
+        <CircleAlert v-if="toastFailed" class="toast-error" :size="17" />
+        <Check v-else :size="17" />
         {{ message }}
       </div>
     </Transition>
@@ -538,6 +541,9 @@ h1 {
 }
 .toast svg {
   color: #8cfadb;
+}
+.toast svg.toast-error {
+  color: #ff9da8;
 }
 .toast-enter-active,
 .toast-leave-active {

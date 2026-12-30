@@ -1,0 +1,27 @@
+{
+  "enu": [
+    "Set up MewBox",
+    "Use a separate dashboard password of 12–128 bytes without leading or trailing spaces. Existing installations keep their password. Reserve TCP ports 9090 and 7890 on a trusted LAN.",
+    "Admin password"
+  ],
+  "chs": [
+    "设置 MewBox",
+    "请设置独立的管理密码，长度为 12 至 128 字节，首尾不能有空格。保留旧数据时仍使用原密码。请预留 TCP 端口 9090 和 7890，仅允许可信局域网访问。",
+    "管理密码"
+  ],
+  "cht": [
+    "設定 MewBox",
+    "請設定獨立的管理密碼，長度為 12 至 128 位元組，開頭和結尾不可有空格。保留舊資料時仍使用原密碼。請預留 TCP 連接埠 9090 和 7890，僅允許信任的區域網路存取。",
+    "管理密碼"
+  ],
+  "jpn": [
+    "MewBox の設定",
+    "管理専用のパスワードを 12～128 バイトで設定してください。前後に空白は使えません。データを引き継ぐ場合は以前のパスワードを使います。TCP ポート 9090 と 7890 は信頼できる LAN 内でのみ使用してください。",
+    "管理パスワード"
+  ],
+  "krn": [
+    "MewBox 설정",
+    "앞뒤에 공백이 없는 12~128바이트의 별도 관리 암호를 설정하세요. 기존 데이터를 유지하면 이전 암호가 적용됩니다. TCP 포트 9090과 7890은 신뢰하는 LAN에서만 사용하세요.",
+    "관리 암호"
+  ]
+}

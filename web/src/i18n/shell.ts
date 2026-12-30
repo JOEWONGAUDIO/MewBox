@@ -233,6 +233,7 @@ export default {
   外观与刷新: ['Appearance and refresh', '外觀與重新整理', '表示と更新', '화면 및 새로고침'],
   主题: ['Theme', '佈景主題', 'テーマ', '테마'],
   流量刷新间隔: ['Traffic refresh', '流量更新間隔', '通信量の更新間隔', '트래픽 갱신 주기'],
+  测速超时: ['Latency test timeout', '測速逾時', '遅延測定のタイムアウト', '지연 시간 측정 제한'],
   '{seconds} 秒': ['{seconds} s', '{seconds} 秒', '{seconds} 秒', '{seconds}초'],
   局域网代理: ['LAN proxy', '區域網路代理', 'LAN プロキシ', '로컬 네트워크 프록시'],
   'HTTP 和 SOCKS5 共用此端口。请仅向可信的局域网设备开放。': [
@@ -385,7 +386,7 @@ export default {
     'インターネットに接続できない場合',
     '인터넷 연결 문제 해결',
   ],
-  连接超时: ['Connection timed out', '連線逾時', '接続タイムアウト', '연결 시간 초과'],
+  连接超时: ['Timeout', '連線逾時', 'タイムアウト', '시간 초과'],
   '检查仪表盘运行状态、客户端是否能访问 NAS 的混合端口，以及防火墙和网络隔离设置。': [
     'Check the dashboard status, access to the mixed port on the NAS, firewall rules and network isolation settings.',
     '請檢查儀表板執行狀態、用戶端是否可連線至 NAS 的混合連接埠，以及防火牆和網路隔離設定。',

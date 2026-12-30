@@ -3,10 +3,10 @@ package kernel
 import (
 	"context"
 	"errors"
-	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -110,20 +110,23 @@ func (l *Live) Disconnect(ctx context.Context, id string) error {
 
 const delayTarget = "https://www.gstatic.com/generate_204"
 
-var delayClient = &http.Client{
-	Transport:     client.Transport,
-	CheckRedirect: client.CheckRedirect,
-	Timeout:       7 * time.Second,
+const DefaultDelayTimeout = 5
+
+func ValidDelayTimeout(seconds int) bool {
+	return seconds == DefaultDelayTimeout || seconds == 10 || seconds == 15
 }
 
 // Delay always uses the application's fixed target, never a client-supplied URL.
-func (l *Live) Delay(ctx context.Context, name string) (int, error) {
-	return l.delay(ctx, name, delayTarget)
+func (l *Live) Delay(ctx context.Context, name string, seconds int) (int, error) {
+	return l.delay(ctx, name, delayTarget, seconds)
 }
 
 // Never hold the lifecycle lock during a network probe. Recheck the process
 // at completion, since the same controller port can now host a new one.
-func (l *Live) delay(ctx context.Context, name, target string) (int, error) {
+func (l *Live) delay(ctx context.Context, name, target string, seconds int) (int, error) {
+	if !ValidDelayTimeout(seconds) {
+		return 0, probeUnavailable
+	}
 	p := l.current()
 	if p == nil {
 		return 0, errStopped
@@ -140,17 +143,30 @@ func (l *Live) delay(ctx context.Context, name, target string) (int, error) {
 	if l.current() != p {
 		return 0, errChanged
 	}
-	path := "/proxies/" + url.PathEscape(name) + "/delay?timeout=5000&url=" + url.QueryEscape(target)
-	var result struct{ Delay *int }
-	err := p.requestWith(ctx, delayClient, "GET", path, nil, &result, 4096)
+	path := "/proxies/" + url.PathEscape(name) + "/delay?timeout=" + strconv.Itoa(seconds*1000) + "&url=" + url.QueryEscape(target)
+	limit := time.Duration(seconds) * time.Second
+	// Give the controller time to report its own timeout. A follow-up check
+	// shares the original time budget and the same four probe slots.
+	started := time.Now()
+	hc := *client
+	hc.Timeout = limit + 2*time.Second
+	ms, failure := p.measure(ctx, &hc, path)
+	if failure == probeOpaque && l.current() == p && ctx.Err() == nil {
+		failure = probeUnavailable
+		if remaining := limit - time.Since(started); remaining > 0 {
+			probeCtx, cancel := context.WithTimeout(ctx, min(remaining, 2*time.Second))
+			failure = p.endpoints[name].diagnose(probeCtx)
+			cancel()
+		}
+	}
 	if ctx.Err() != nil {
 		return 0, ctx.Err()
 	}
 	if l.current() != p {
 		return 0, errChanged
 	}
-	if err != nil || result.Delay == nil || *result.Delay < 0 {
-		return 0, errors.New("节点测速超时或不可用")
+	if failure != "" {
+		return 0, failure
 	}
-	return *result.Delay, nil
+	return ms, nil
 }

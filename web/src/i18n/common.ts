@@ -68,6 +68,36 @@ export default {
     '복사하지 못했습니다. 직접 복사하세요.',
   ],
   '已复制{label}': ['Copied: {label}', '已複製{label}', '{label}をコピーしました', '{label} 복사 완료'],
+  '首次登录请使用在 DSM 套件安装向导中设置的管理密码。': [
+    'Use the admin password you set in the DSM package installation wizard.',
+    '首次登入請使用在 DSM 套件安裝精靈中設定的管理密碼。',
+    '初回は DSM のパッケージインストール時に設定した管理パスワードでログインしてください。',
+    '처음 로그인할 때는 DSM 패키지 설치 마법사에서 설정한 관리자 비밀번호를 사용하세요.',
+  ],
+  '请在 DSM 套件中心打开 MewBox，或访问 http://NAS地址:9090/。': [
+    'Open MewBox from DSM Package Center or visit http://NAS-IP:9090/.',
+    '請在 DSM 套件中心開啟 MewBox，或前往 http://NAS位址:9090/。',
+    'DSM パッケージセンターから MewBox を開くか、http://NAS-IP:9090/ にアクセスしてください。',
+    'DSM 패키지 센터에서 MewBox를 열거나 http://NAS-IP:9090/ 에 접속하세요.',
+  ],
+  '请在 DSM 套件中心保持 MewBox 运行。NAS 开机或套件重启时，MewBox 会按此设置启动代理。': [
+    'Keep MewBox running in DSM Package Center. This setting applies when the NAS boots or the package restarts.',
+    '請在 DSM 套件中心保持 MewBox 執行。NAS 開機或套件重新啟動時，MewBox 會依此設定啟動代理。',
+    'DSM パッケージセンターで MewBox を実行状態にしてください。NAS 起動時とパッケージ再起動時にこの設定が適用されます。',
+    'DSM 패키지 센터에서 MewBox를 실행 상태로 유지하세요. NAS가 부팅되거나 패키지가 다시 시작될 때 이 설정이 적용됩니다.',
+  ],
+  'DSM 套件的代理端口固定为 7890。保存仅更新面板显示的 NAS 地址，留空时使用当前访问主机。': [
+    'The DSM package uses a fixed proxy port of 7890. Only the displayed NAS address changes. Leave blank to use the current host.',
+    'DSM 套件的代理連接埠固定為 7890。儲存僅更新面板顯示的 NAS 位址，留空則使用目前主機。',
+    'DSM パッケージのプロキシポートは 7890 固定です。表示用の NAS アドレスのみを変更します。空欄時は現在のホストを使用します。',
+    'DSM 패키지의 프록시 포트는 7890으로 고정됩니다. 표시되는 NAS 주소만 변경됩니다. 비워 두면 현재 호스트를 사용합니다.',
+  ],
+  '两个内核随套件安装。请在 DSM 套件中心更新 MewBox 以升级内核。': [
+    'Both cores are included in the package. Update MewBox in DSM Package Center to update them.',
+    '兩個核心隨套件安裝。請在 DSM 套件中心更新 MewBox 以升級核心。',
+    '両方のコアはパッケージに同梱されています。DSM パッケージセンターで MewBox を更新するとコアも更新されます。',
+    '두 코어 모두 패키지에 포함되어 있습니다. DSM 패키지 센터에서 MewBox를 업데이트하면 코어도 업데이트됩니다.',
+  ],
   '首次登录请使用在飞牛安装向导中设置的管理密码。': [
     'Use the admin password you set in the fnOS installer.',
     '首次登入請使用在飛牛安裝精靈中設定的管理密碼。',

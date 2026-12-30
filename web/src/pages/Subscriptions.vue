@@ -14,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ShieldAlert,
   Trash2,
   Waves,
   X,
@@ -84,7 +85,16 @@ async function refresh(item?: Subscription) {
 
 type Source = 'keep' | 'url' | 'yaml' | 'links'
 const editor = ref(false)
-const draft = reactive({ id: 0, name: '', url: '', yaml: '', auto: true, intervalHours: 24 })
+const draft = reactive({
+  id: 0,
+  name: '',
+  url: '',
+  yaml: '',
+  auto: true,
+  intervalHours: 24,
+  skipCertVerify: false,
+})
+const confirmSkip = ref(false)
 const source = ref<Source>('url')
 const manual = computed(() => source.value === 'yaml' || source.value === 'links')
 const current = computed(() => state.subs.find((s) => s.id === draft.id))
@@ -93,8 +103,10 @@ const error = ref('')
 const picker = ref<HTMLInputElement>()
 const reading = ref(false)
 let fileVersion = 0
+let original: Subscription | undefined
 
 function edit(sub?: Subscription, mode?: Source) {
+  original = sub
   draft.id = sub?.id ?? 0
   draft.name = sub?.name ?? ''
   draft.auto = sub?.auto ?? true
@@ -107,10 +119,22 @@ function chooseSource(kind: Source) {
   fileVersion++
   reading.value = false
   source.value = kind
+  // Replacing a subscription never carries forward its certificate exception.
+  draft.skipCertVerify = kind === 'keep' && !!current.value?.skipCertVerify
+  confirmSkip.value = false
   error.value = ''
+}
+function toggleVerification() {
+  if (draft.skipCertVerify) draft.skipCertVerify = false
+  else confirmSkip.value = true
+}
+function acceptRisk() {
+  draft.skipCertVerify = true
+  confirmSkip.value = false
 }
 function closeEditor() {
   editor.value = false
+  original = undefined
   chooseSource('url')
   draft.name = draft.url = draft.yaml = ''
 }
@@ -152,8 +176,8 @@ function validURL(value: string) {
   }
 }
 async function save() {
-  if (locked.value || reading.value) return
-  const { id, intervalHours } = draft
+  if (locked.value || reading.value || confirmSkip.value) return
+  const { id, intervalHours, skipCertVerify } = draft
   const auto = canAuto.value && draft.auto
   const name = draft.name.trim()
   const url = source.value === 'url' ? draft.url.trim() : ''
@@ -171,13 +195,30 @@ async function save() {
     error.value = t('订阅内容不能超过 2 MiB。')
   } else if (id && !current.value) {
     error.value = t('订阅已被删除，请关闭窗口后重试。')
+  } else if (
+    source.value === 'keep' &&
+    skipCertVerify &&
+    (original?.updated !== current.value?.updated ||
+      original?.skipCertVerify !== current.value?.skipCertVerify)
+  ) {
+    // Polls advance the global revision while this editor remains open. Do not
+    // re-enable an exception for a source another client changed or secured.
+    error.value = t('配置已在另一处更新，请检查后重试')
   } else if (auto && (!Number.isInteger(intervalHours) || intervalHours < 1 || intervalHours > 168)) {
     error.value = t('更新周期须为 1 至 168 的整数小时。')
   }
   if (error.value) return
   const first = !state.subs.length
   if (
-    !(await send('sub.save', { id, name, url, yaml, auto, intervalHours: auto ? intervalHours : undefined }))
+    !(await send('sub.save', {
+      id,
+      name,
+      url,
+      yaml,
+      auto,
+      intervalHours: auto ? intervalHours : undefined,
+      skipCertVerify,
+    }))
   ) {
     error.value = lastError.value || t('保存订阅失败，请检查订阅内容。')
     return
@@ -322,6 +363,17 @@ async function applyAction() {
           </span>
           <span v-if="s.skipped" class="skipped">
             {{ s.skipped === 1 ? t('已跳过 1 个节点') : t('已跳过 {count} 个节点', { count: s.skipped }) }}
+          </span>
+          <span v-if="s.notices" class="notice-count">
+            {{
+              s.notices === 1
+                ? t('已过滤 1 条服务商提示')
+                : t('已过滤 {count} 条服务商提示', { count: s.notices })
+            }}
+          </span>
+          <span v-if="s.skipCertVerify" class="cert-risk">
+            <ShieldAlert :size="15" />
+            {{ t('已跳过节点证书验证') }}
           </span>
         </div>
         <div class="controls">
@@ -509,9 +561,34 @@ async function applyAction() {
           </small>
         </template>
       </div>
+      <div class="verification">
+        <label class="auto" :class="{ 'cert-risk': draft.skipCertVerify }">
+          <input
+            id="skip-cert-verify"
+            type="checkbox"
+            :checked="draft.skipCertVerify || confirmSkip"
+            :disabled="locked || reading"
+            aria-describedby="cert-note"
+            aria-haspopup="dialog"
+            @change="toggleVerification"
+          />
+          {{ t('跳过节点证书验证') }}
+        </label>
+        <small id="cert-note" class="help">
+          {{ t('仅用于此订阅的兼容节点。开启后可能遭遇冒充或拦截，建议保持关闭。') }}
+        </small>
+      </div>
       <div v-if="error" role="alert" class="error">{{ error }}</div>
       <div v-else-if="!state.subs.length" class="preview">
         {{ t('首份订阅将自动选中，启动代理后生效。') }}
+      </div>
+      <div
+        v-else-if="
+          draft.id === state.subId && state.running && draft.skipCertVerify !== current?.skipCertVerify
+        "
+        class="preview"
+      >
+        {{ t('保存将重启代理，当前连接会中断。') }}
       </div>
       <div v-else-if="draft.id === state.subId && source !== 'keep' && state.running" class="preview">
         {{ t('替换当前订阅的节点可能重启代理，现有连接可能中断。') }}
@@ -522,6 +599,21 @@ async function applyAction() {
       <button type="submit" form="subscription-form" class="btn primary" :disabled="reading || locked">
         {{ state.busy ? t('保存中…') : draft.id ? t('保存修改') : t('添加订阅') }}
       </button>
+    </template>
+  </Modal>
+
+  <Modal v-if="confirmSkip" :title="t('跳过节点证书验证？')" @close="confirmSkip = false">
+    <div class="question">
+      <p class="cert-risk">{{ t('跳过验证后，攻击者可能冒充节点并截获代理凭据或流量。') }}</p>
+      <p>
+        {{ t('仅在信任服务商且确有需要时开启。此设置在订阅更新后仍然生效，下载订阅时仍会验证 HTTPS 证书。') }}
+      </p>
+    </div>
+    <template #footer>
+      <button id="cancel-skip-cert" class="btn" autofocus @click="confirmSkip = false">
+        {{ t('取消') }}
+      </button>
+      <button id="confirm-skip-cert" class="btn danger" @click="acceptRisk">{{ t('确认跳过') }}</button>
     </template>
   </Modal>
 
@@ -738,8 +830,21 @@ async function applyAction() {
   white-space: nowrap;
 }
 .facts .expired,
+.cert-risk,
 .error {
   color: var(--red);
+}
+.facts .cert-risk,
+.facts .notice-count {
+  white-space: normal;
+}
+.verification {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.verification .help,
+.question p + p {
+  margin-top: 6px;
 }
 .controls {
   margin-top: auto;

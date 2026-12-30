@@ -1,0 +1,3 @@
+#!/bin/sh
+# DSM stops and restarts the package around upgrades. Leave the data in var.
+exit 0

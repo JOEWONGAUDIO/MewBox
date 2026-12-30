@@ -1,5 +1,5 @@
 #!/bin/bash
-# Invoked by fnOS as the package user. Never evaluate wizard values as shell.
+# Both native installers invoke this as the package user.
 set -eu
 umask 077
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
@@ -11,7 +11,7 @@ fail() {
     printf '%s\n' "$1" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
     exit 1
 }
-(( EUID != 0 )) || fail '请使用飞牛应用专用账号运行。'
+(( EUID != 0 )) || fail '请使用应用专用账号运行。'
 app=$(cd -- "${TRIM_APPDEST:?}" && pwd -P)
 var=${TRIM_PKGVAR:?}
 data="$var/data"
@@ -54,12 +54,14 @@ ticks() {
     [[ "${fields[0]}" != Z ]] && printf '%s' "${fields[19]}"
 }
 alive() {
-    local -a args
+    local -a args=()
+    local arg
     [[ "$pid" =~ ^[1-9][0-9]*$ && "$birth" =~ ^[0-9]+$ ]] || return 1
     kill -0 "$pid" 2>/dev/null || return 1
     [[ $(ticks "$pid" 2>/dev/null) == "$birth" ]] || return 1
     # The child may have exited between the stat and cmdline reads.
-    mapfile -d '' -t args 2>/dev/null < "/proc/$pid/cmdline" || return 1
+    # Older NAS versions ship Bash without mapfile -d.
+    while IFS= read -r -d '' arg; do args+=("$arg"); done 2>/dev/null < "/proc/$pid/cmdline" || return 1
     (( ${#args[@]} >= 2 )) && [[ "${args[-2]}" == "$program" && "${args[-1]}" == serve ]]
 }
 running() {
@@ -82,7 +84,7 @@ validate() {
 # the pid file was lost. Limit crash cleanup to private Go work directories.
 claim() {
     exec 8>>"$var/instance.lock" || fail '无法写入应用锁。'
-    flock -n 8 || fail '另一个应用进程仍在运行，请检查应用状态。'
+    flock -w "${1:-0}" 8 || fail '另一个应用进程仍在运行，请检查应用状态。'
     local dir
     if [[ -d "$tmp" && ! -L "$tmp" ]]; then
         for dir in "$tmp"/mewbox-live-*; do
@@ -100,7 +102,9 @@ stop() {
             sleep 0.1
         done
     fi
-    claim
+    # /proc can lose cmdline before the exiting process releases fd 8.
+    # Allow a brief grace period but never clean up without owning the lock.
+    claim 2
     rm -f -- "$pidfile"
     exec 8>&-
 }

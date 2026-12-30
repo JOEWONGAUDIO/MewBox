@@ -9,7 +9,7 @@ endif
 ifneq ($(wildcard $(CURDIR)/.local/toolchain/node/bin/node),)
 export PATH := $(CURDIR)/.local/toolchain/node/bin:$(PATH)
 endif
-.PHONY: cores test verify ui ui-test fpk fpk-ui-test
+.PHONY: cores test verify ui ui-test fpk fpk-ui-test spk spk-ui-test
 cores:
 	sh scripts/fetch-cores.sh
 
@@ -18,6 +18,12 @@ fpk:
 
 fpk-ui-test:
 	python3 scripts/build-fpk.py --ui-test
+
+spk:
+	python3 scripts/build-spk.py
+
+spk-ui-test:
+	python3 scripts/build-spk.py --ui-test
 
 ui:
 	cd web && pnpm install --frozen-lockfile && pnpm run build

@@ -1,6 +1,7 @@
 // Keep language preferences local to each browser. Multiple clients can share
 // the same NAS and view identical, unmodified data in different languages.
 import { computed, ref, readonly, watch } from 'vue'
+import { target } from '../target'
 
 const names = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ja: '日本語', ko: '한국어' } as const
 export type Locale = keyof typeof names
@@ -26,7 +27,7 @@ export function resolveLocale(preferences: readonly string[]): Locale {
 function detected() {
   return resolveLocale(navigator.languages?.length ? navigator.languages : [navigator.language])
 }
-const key = import.meta.env.VITE_TARGET === 'fnos' ? 'mewbox.fnos.language' : 'mewbox.docker.language'
+const key = `mewbox.${target}.language`
 function valid(value: string | null): value is Language {
   return value === 'system' || (value !== null && Object.hasOwn(names, value))
 }

@@ -1,8 +1,8 @@
-# MewBox v0.1.0 的 FPK 私有运行库
+# MewBox 的 FPK 和 SPK 私有运行库
 
-[飞牛原生安装指南](fnos.md) · [构建脚本](../scripts/fpk-runtime.py) · [验证记录](validation.md)
+[飞牛原生安装指南](fnos.md) · [群晖原生安装指南](synology.md) · [构建脚本](../scripts/fpk-runtime.py) · [验证记录](validation.md)
 
-[Concord v0.1.1+3 官方发行页](https://github.com/concord-net/concord/releases/tag/v0.1.1%2B3)同时提供 GNU 和 musl 版本。GNU 版依赖系统 glibc、libstdc++ 和 libgcc。FPK 复用 Docker 构建时选用的同版 musl 文件，并携带它需要的动态加载器和运行库。安装和运行时无需 Docker、Alpine 包管理器或 root 权限来安装库。
+[Concord v0.1.1+3 官方发行页](https://github.com/concord-net/concord/releases/tag/v0.1.1%2B3)同时提供 GNU 和 musl 版本。GNU 版依赖系统 glibc、libstdc++ 和 libgcc。FPK 和 SPK 复用 Docker 构建时选用的同版 musl 文件，并携带它需要的动态加载器和运行库。安装和运行时无需 Docker、Alpine 包管理器或 root 权限来安装库。
 
 ## 构建
 
@@ -13,7 +13,7 @@ python3 scripts/fpk-runtime.py amd64 .local/fpk-runtime/test-amd64/app
 python3 scripts/fpk-runtime.py arm64 .local/fpk-runtime/test-arm64/app
 ```
 
-脚本默认读取 `dist/linux-<arch>/concord`。构建流程若已准备好内核，用 `--core-dir <目录>` 指向放有原版 `concord` 的目录。它只读取该文件，不调用内核或安装软件。运行 `make fpk` 时，[打包脚本](../scripts/build-fpk.py)会按架构准备内核并传入临时目录，无需手动执行这两条命令。
+脚本默认读取 `dist/linux-<arch>/concord`。构建流程若已准备好内核，用 `--core-dir <目录>` 指向放有原版 `concord` 的目录。它只读取该文件，不调用内核或安装软件。运行 `make fpk` 或 `make spk` 时，[共享构建脚本](../scripts/native.py)会按架构准备内核并传入临时目录，无需手动执行这两条命令。
 
 首次运行按需从 [Alpine v3.23 main](https://dl-cdn.alpinelinux.org/alpine/v3.23/main/) 下载三个指定版本的 APK，合计每个架构约 1.5 MiB。默认存入 `.local/fpk-runtime/`，也可通过 `--cache` 指定缓存目录。预热缓存后可复制到其他构建机，离线构建示例如下。
 

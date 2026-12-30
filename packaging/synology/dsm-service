@@ -1,0 +1,9 @@
+#!/bin/bash
+# Translate DSM's package paths for the shared native service. Never execute
+# installer input or persist the wizard password in a settings file.
+set -eu
+export TRIM_APPDEST="${SYNOPKG_PKGDEST:?}" TRIM_PKGVAR="${SYNOPKG_PKGVAR:?}"
+export TRIM_PKGTMP="${SYNOPKG_PKGTMP:?}" TRIM_TEMP_LOGFILE="${SYNOPKG_TEMP_LOGFILE:-/dev/stderr}"
+export wizard_web_port=9090 wizard_proxy_port=7890
+if [[ "$1" != install ]]; then unset wizard_admin_password; fi
+exec /bin/bash "$TRIM_APPDEST/service" "$1"

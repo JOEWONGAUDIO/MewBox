@@ -2,59 +2,16 @@
 """Build fnOS packages in a fresh tree, without modifying the Docker UI or binaries."""
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
 
-ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "packaging/fnos"
-LOCAL = ROOT / ".local"
-OUT = ROOT / "dist"
+from native import FNOS as TEMPLATE, LOCAL, OUT, ROOT, prepare, run, stage_native, ui_test, write_sums
+
 PLATFORMS = {"amd64": "x86", "arm64": "arm"}
-ignore = shutil.ignore_patterns(".DS_Store", "._*", "__pycache__", "*.test", "*.tmp")
-
-
-def run(*args, cwd=ROOT, **settings):
-    subprocess.run(args, cwd=cwd, check=True, env={**os.environ, **settings})
-
-
-def prepare(work):
-    if (LOCAL / "toolchain/go/bin/go").is_file():
-        os.environ.setdefault("GOCACHE", str(LOCAL / "cache/gobuild"))
-        os.environ.setdefault("GOPATH", str(LOCAL / "cache/gopath"))
-    paths = [str(LOCAL / "toolchain" / name / "bin") for name in ("go", "node")]
-    os.environ["PATH"] = os.pathsep.join(paths + [os.environ["PATH"]])
-    os.environ["COPYFILE_DISABLE"] = "1"
-    if not os.getenv("CORE_ASSET_DIR") and (LOCAL / "downloads/assets").is_dir():
-        os.environ["CORE_ASSET_DIR"] = str(LOCAL / "downloads/assets")
-    src = work / "src"
-    shutil.copytree(ROOT / "internal", src / "internal", ignore=ignore)
-    cmd = src / "cmd/mewbox"
-    shutil.copytree(ROOT / "cmd/mewbox", cmd, ignore=shutil.ignore_patterns("ui", ".*"))
-    for item in ("go.mod", "go.sum"):
-        shutil.copy2(ROOT / item, src)
-    web = ROOT / "web"
-    run("pnpm", "install", "--frozen-lockfile", cwd=web)
-    run("pnpm", "run", "build", "--outDir", cmd / "ui", "--emptyOutDir", cwd=web, VITE_TARGET="fnos")
-    html = (cmd / "ui/index.html").read_text()
-    if "<title>MewBox</title>" not in html or "安装向导" not in html or "admin-password.txt" in html:
-        raise SystemExit("Incorrect native UI")
-    return src
-
-
-def ui_test(src):
-    target = LOCAL / "ui-test-bin"
-    run("go", "build", "-o", target, "./cmd/mewbox", cwd=src)
-    platform = subprocess.check_output(["go", "env", "GOOS", "GOARCH"], text=True).splitlines()
-    cores = LOCAL / "cores" / "-".join(platform)
-    if not all((cores / name).is_file() for name in ("mihomo", "concord")):
-        run("sh", "scripts/fetch-cores.sh")
-    run("pnpm", "run", "test", cwd=ROOT / "web", CORE_DIR=str(cores), VITE_TARGET="fnos", FPK_NATIVE="1")
 
 
 def build(work, src, arch, tool, signed):
@@ -68,8 +25,7 @@ def build(work, src, arch, tool, signed):
     (project / "manifest").write_text(manifest)
     # Copy only reviewed package inputs. Never include developer files or keys.
     inputs = ["cmd/main", "config/privilege", "config/resource", "wizard/install",
-              "wizard/config", "app/ui/config", "app/service", "app/licenses/COMPONENTS.txt",
-              "app/licenses/GPL-3.0.txt"]
+              "wizard/config", "app/ui/config"]
     inputs += [f"cmd/{name}_{step}" for name in ("install", "upgrade", "uninstall", "config")
                for step in ("init", "callback")]
     for name in inputs:
@@ -82,15 +38,10 @@ def build(work, src, arch, tool, signed):
     for size, name in ((64, "ICON.PNG"), (256, "ICON_256.PNG")):
         shutil.copy2(TEMPLATE / name, project / name)
         shutil.copy2(TEMPLATE / name, icons / f"icon_{size}.png")
-    for script in [*(project / "cmd").iterdir(), app / "service"]:
+    for script in (project / "cmd").iterdir():
         run("bash", "-n", script)
         script.chmod(0o755)
-    cores = work / ("cores-" + arch)
-    run("sh", "scripts/fetch-cores.sh", "linux-" + arch, cores)
-    run(sys.executable, "scripts/fpk-runtime.py", arch, app, "--core-dir", cores)
-    shutil.copy2(cores / "mihomo", app / "bin/mihomo")
-    run("go", "build", "-trimpath", "-ldflags=-s -w", "-o", app / "bin/mewbox",
-        "./cmd/mewbox", cwd=src, CGO_ENABLED="0", GOOS="linux", GOARCH=arch)
+    stage_native(work, src, arch, app)
     for entry in project.rglob("*"):
         if entry.is_symlink() or entry.name.startswith("."):
             raise SystemExit(f"Unexpected packaging input: {entry}")
@@ -119,13 +70,11 @@ def main():
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=LOCAL, prefix="fnos-") as directory:
         work = Path(directory)
-        src = prepare(work)
+        src = prepare(work, "fnos")
         if args.ui_test:
-            return ui_test(src)
+            return ui_test(src, "fnos")
         results = [build(work, src, arch, tool, args.signed) for arch in PLATFORMS]
-        sums = "".join(f"{hashlib.sha256(item.read_bytes()).hexdigest()}  {item.name}\n" for item in results)
-        (OUT / ("SHA256SUMS-fpk-signed" if args.signed else "SHA256SUMS-fpk")).write_text(sums)
-        print(sums, end="")
+        write_sums(results, "SHA256SUMS-fpk-signed" if args.signed else "SHA256SUMS-fpk")
 
 
 if __name__ == "__main__":

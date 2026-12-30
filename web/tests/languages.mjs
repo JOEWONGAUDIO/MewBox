@@ -36,7 +36,7 @@ export async function checkPhrases(p) {
   await hasLanguage(p, 'zh-CN')
 }
 
-export async function checkLanguages(browser, base, password, routes, errors, username) {
+export async function checkLanguages(browser, base, password, routes, errors, username, target) {
   for (const [requested, expected] of [
     ['zh-HK', 'zh-TW'],
     ['ja-JP', 'ja'],
@@ -76,6 +76,10 @@ export async function checkLanguages(browser, base, password, routes, errors, us
   await p.reload()
   await p.waitForSelector('#admin-pwd')
   assert.equal(await p.inputValue(picker), 'en')
+  const savedLanguages = await p.evaluate(() =>
+    Object.keys(localStorage).filter((key) => /^mewbox\..+\.language$/.test(key))
+  )
+  assert.deepEqual(savedLanguages, [`mewbox.${target}.language`])
   if (username) await p.fill('#admin-username', username)
   await p.fill('#admin-pwd', 'incorrect-test-password')
   await p.click('button[type=submit]')

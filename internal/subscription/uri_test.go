@@ -85,7 +85,7 @@ func TestUnsupportedLinks(t *testing.T) {
 		"secret-token", "unsupported://secret-token@edge.example", "ss://bogus@edge.example:443",
 		"ss://none:demo@peer.example:443", "ss://2022-blake3-aes-128-gcm:notakey@peer.example:443",
 		"ss://aes-128-gcm:demo@peer.example:443/?plugin=custom", "ss://aes-128-gcm:demo@peer.example:443/?dialer-proxy=forbidden",
-		"trojan://demo@edge.example:443?allowInsecure=1", "trojan://demo@edge.example:443?security=none",
+		"trojan://demo@edge.example:443?allowInsecure=unknown", "trojan://demo@edge.example:443?security=none",
 		"trojan://demo@edge.example:443?sni=evil%0A.example", "trojan://demo@edge.example:443?insecure=0&insecure=1",
 		"trojan://demo@edge.example:443?type=ws&host=evil%0D%0Aheader", "trojan://demo@edge.example:443?type=ws&path=%zz",
 		"trojan://demo@edge.example:443?type=ws&host=evil.example%3A65536", "trojan://demo@edge.example:443?type=ws&path=not-a-path",
@@ -103,7 +103,7 @@ func TestUnsupportedLinks(t *testing.T) {
 		vlessLink + "security=reality&fp=chrome&sni=edge.example&pbk=bad", vlessLink + "security=tls&pbk=unsupported",
 		vlessLink + "security=none&flow=xtls-rprx-vision", vlessLink + "security=tls&type=ws&flow=xtls-rprx-vision",
 		vlessLink + "security=tls&encryption=unknown", vlessLink + "security=tls&ech=on", vlessLink + "security=tls&fp=madeup",
-		"hy2://demo@edge.example:443?sni=edge.example&insecure=1", "hy2://demo@edge.example:443?obfs=unknown", "hy2://demo@edge.example:443?obfs=salamander",
+		"hy2://demo@edge.example:443?sni=edge.example&insecure=bogus", "hy2://demo@edge.example:443?obfs=unknown", "hy2://demo@edge.example:443?obfs=salamander",
 		"hy2://demo@edge.example:443?obfs-password=alone", "hy2://demo@edge.example:443?pinSHA256=bad", "hy2://demo@edge.example:443?mport=1234",
 		"vmess://bogus", "vmess://" + encoded(vmessFixture+"{}"),
 	}
@@ -111,7 +111,7 @@ func TestUnsupportedLinks(t *testing.T) {
 		{`"v":"2"`, `"v":3`}, {`"port":443`, `"port":443.1`}, {`"aid":"0"`, `"aid":65536`},
 		{`"tls":"tls"`, `"tls":"tls","tls":"none"`}, {`"tls":"tls"`, `"tls":"xtls"`},
 		{`"net":"ws"`, `"net":"quic"`}, {`"scy":"auto"`, `"scy":"unknown"`},
-		{`"net":"ws"`, `"net":"ws","allowInsecure":true`}, {`"net":"ws"`, `"net":"ws","control":{"file":"bad"}`},
+		{`"net":"ws"`, `"net":"ws","allowInsecure":2`}, {`"net":"ws"`, `"net":"ws","control":{"file":"bad"}`},
 	} {
 		bad = append(bad, "vmess://"+encoded(strings.Replace(vmessFixture, edit[0], edit[1], 1)))
 	}
@@ -152,6 +152,28 @@ func TestLinkLimits(t *testing.T) {
 		}
 		if _, err := parse([]byte(raw), false); err == nil {
 			t.Error("remote import accepted private peer")
+		}
+	}
+}
+
+func TestLegacyTLSHintsNeverDisableVerification(t *testing.T) {
+	input := strings.Join([]string{
+		"trojan://demo@edge.example:443?allowInsecure=1#Test",
+		"hy2://demo@edge.example:443?sni=edge.example&insecure=1#Demo",
+		vlessLink + "security=tls&skip-cert-verify=true#Edge",
+		"vmess://" + encoded(strings.Replace(vmessFixture, `"net":"ws"`, `"net":"ws","allowInsecure":true`, 1)),
+	}, "\n")
+	for _, raw := range []string{input, encoded(input)} {
+		r, err := Parse([]byte(raw))
+		if err != nil || len(r.Nodes) != 4 || r.Skipped != 0 {
+			t.Fatalf("legacy TLS hints rejected: %v (%d nodes)", err, len(r.Nodes))
+		}
+		for _, n := range r.Nodes {
+			for k := range n {
+				if verificationHint(k) {
+					t.Fatalf("provider-controlled option passed to proxy: %s", k)
+				}
+			}
 		}
 	}
 }

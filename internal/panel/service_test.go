@@ -53,7 +53,7 @@ func (r *planStub) Status() kernel.Status {
 func (r *planStub) Close()                                           { r.pid = 0; r.plan = kernel.Plan{} }
 func (r *planStub) Snapshot(context.Context) (kernel.Metrics, error) { return kernel.Metrics{}, nil }
 func (r *planStub) Disconnect(context.Context, string) error         { return nil }
-func (r *planStub) Delay(context.Context, string) (int, error)       { return 12, nil }
+func (r *planStub) Delay(context.Context, string, int) (int, error)  { return 12, nil }
 func (r *planStub) Logs() []string                                   { return nil }
 
 const testFeed = "https://feeds.example.com/private-path/feed?token=private-token"

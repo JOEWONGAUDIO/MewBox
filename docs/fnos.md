@@ -1,10 +1,10 @@
-# MewBox v0.1.0 飞牛原生安装指南
+# MewBox v0.1.2 飞牛原生安装指南
 
 [Docker 部署](../README.zh-CN.md#docker-部署) · [实机验收清单](fnos-checklist.md) · [验证记录](validation.md) · [原生登录页](screenshots/fnos-login.png) · [仪表盘](screenshots/dashboard.png)
 
 MewBox 的 FPK 包含管理网页、Go 服务、[Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36)、[Concord v0.1.1+3](https://github.com/concord-net/concord/releases/tag/v0.1.1%2B3) 和[私有运行库](fpk-runtime.md)。应用使用飞牛专用账号运行，无需安装 Docker、启用 TUN 或创建共享目录。手机和电脑需手动设置代理，共用 NAS 上选择的线路。
 
-**如果安装过开发测试包，请先备份。** 首版 MewBox v0.1.0 的应用标识为 `mewbox`。若现有测试包使用相同标识且版本号更高，不建议直接覆盖安装。降级安装尚未验证。其他应用标识的测试版与 Docker 版使用各自的数据目录，详见[迁移与回退](#迁移与回退)。
+**如果安装过开发测试包，请先备份。** MewBox 的应用标识为 `mewbox`。若现有测试包使用相同标识且版本号更高，不建议直接覆盖安装。降级安装尚未验证。其他应用标识的测试版与 Docker 版使用各自的数据目录，详见[迁移与回退](#迁移与回退)。
 
 ## 界面语言
 
@@ -14,14 +14,14 @@ MewBox 的 FPK 包含管理网页、Go 服务、[Mihomo v1.19.36](https://github
 
 [应用清单](../packaging/fnos/manifest.in)要求 **fnOS 1.2.1200 及以上**，以便在安装向导中设置[两个服务端口](https://developer.fnnas.com/docs/core-concepts/manifest/)。从 NAS 系统信息确认处理器架构，只安装对应的一份 FPK。
 
-| 设备 | 0.1.0 调试包 | 飞牛平台 |
+| 设备 | 0.1.2 调试包 | 飞牛平台 |
 | --- | --- | --- |
-| Intel / AMD 64 位，x86_64 | [MewBox-0.1.0-amd64-debug.fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-amd64-debug.fpk) | x86 |
-| ARM64，aarch64 | [MewBox-0.1.0-arm64-debug.fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/MewBox-0.1.0-arm64-debug.fpk) | arm |
+| Intel / AMD 64 位，x86_64 | [MewBox-0.1.2-amd64-debug.fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/MewBox-0.1.2-amd64-debug.fpk) | x86 |
+| ARM64，aarch64 | [MewBox-0.1.2-arm64-debug.fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/MewBox-0.1.2-arm64-debug.fpk) | arm |
 
 带 `-debug` 的文件是本地调试包，未使用开发者证书签名。系统可能提示应用未经验证。请仅在自己的测试设备上使用来源可信的包，先核对哈希。正式上架需另行签名和审核。参见飞牛[安装测试说明](https://developer.fnnas.com/docs/quick-started/test-application/)和[应用签名说明](https://developer.fnnas.com/docs/quick-started/app-signing/)。
 
-从 GitHub 下载时，请用 `shasum -a 256 文件名` 或 `sha256sum 文件名` 获取校验值，再与 [SHA256SUMS](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.0/SHA256SUMS) 中同名文件的记录比对。自行构建两份 FPK 后，可在项目根目录执行以下命令。
+从 GitHub 下载时，请用 `shasum -a 256 文件名` 或 `sha256sum 文件名` 获取校验值，再与 [SHA256SUMS](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/SHA256SUMS) 中同名文件的记录比对。自行构建两份 FPK 后，可在项目根目录执行以下命令。
 
 ```sh
 (cd dist && shasum -a 256 -c SHA256SUMS-fpk)
@@ -79,8 +79,8 @@ NAS 重启后，飞牛系统需要先启动 MewBox。原生包提供了飞牛[�
 export FNPACK_BIN=/absolute/path/to/fnpack
 make fpk
 make fpk-ui-test
-python3 scripts/check-fpk.py dist/MewBox-0.1.0-amd64-debug.fpk amd64
-python3 scripts/check-fpk.py dist/MewBox-0.1.0-arm64-debug.fpk arm64
+python3 scripts/check-fpk.py dist/MewBox-0.1.2-amd64-debug.fpk amd64
+python3 scripts/check-fpk.py dist/MewBox-0.1.2-arm64-debug.fpk arm64
 ```
 
 默认使用 `fnpack build --nosign`。正式签名构建需要先通过官方流程在构建机导入开发者证书，再运行 `python3 scripts/build-fpk.py --signed`。不要将私钥放进项目。结构检查只确认签名文件是否存在，无法验证签名信任链或实际安装效果。
@@ -88,7 +88,7 @@ python3 scripts/check-fpk.py dist/MewBox-0.1.0-arm64-debug.fpk arm64
 在架构匹配的独立 Linux 测试环境中，用普通账号执行下方命令。仅测试可信的本地构建，脚本会在临时目录运行包内程序，短暂监听 38781 至 38784 端口。需要 Bash、flock、GNU tar、coreutils、可执行的临时目录和支持硬链接的本地数据文件系统。
 
 ```sh
-bash scripts/test-fpk.sh dist/MewBox-0.1.0-amd64-debug.fpk
+bash scripts/test-fpk.sh dist/MewBox-0.1.2-amd64-debug.fpk
 ```
 
 以上命令供复测使用。当前版本的测试范围和实际结果请查阅[验证记录](validation.md)。飞牛应用中心的真实安装、桌面入口、系统重启和升级行为请按[实机验收清单](fnos-checklist.md)另行核对。

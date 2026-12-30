@@ -1,5 +1,17 @@
 // Source → English, Traditional Chinese, Japanese, Korean.
 export default {
+  '测速超时已设为 {0} 秒': [
+    'Latency test timeout set to {0} seconds',
+    '測速逾時已設為 {0} 秒',
+    '遅延測定のタイムアウトを {0} 秒に設定しました',
+    '지연 시간 측정 제한을 {0}초로 설정했습니다',
+  ],
+  '测速超时仅支持 5、10 或 15 秒': [
+    'Choose 5, 10, or 15 seconds for the latency test timeout.',
+    '測速逾時僅支援 5、10 或 15 秒',
+    '遅延測定のタイムアウトは 5、10、15 秒から選択してください',
+    '지연 시간 측정 제한은 5초, 10초 또는 15초로 설정하세요',
+  ],
   管理服务已启动: [
     'Management service started',
     '管理服務已啟動',

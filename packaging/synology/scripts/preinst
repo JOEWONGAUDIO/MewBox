@@ -1,0 +1,15 @@
+#!/bin/bash
+# Only the first installation needs a new password. An upgrade has no wizard.
+set -eu
+case "${SYNOPKG_PKG_STATUS:-}" in UPGRADE|REPAIR) exit 0 ;; esac
+if [[ -n "${SYNOPKG_PKGVAR:-}" && -s "$SYNOPKG_PKGVAR/data/admin.json" ]]; then
+    exit 0
+fi
+LC_ALL=C
+pass=${wizard_admin_password:-}
+unset wizard_admin_password
+if (( ${#pass} < 12 || ${#pass} > 128 )) ||
+    [[ "$pass" =~ [[:cntrl:]] || "$pass" == " "* || "$pass" == *" " ]]; then
+    echo 'MewBox requires a 12–128 byte admin password without control characters or surrounding spaces.' > "${SYNOPKG_TEMP_LOGFILE:-/dev/stderr}"
+    exit 1
+fi

@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { t, locale, serverText } from './i18n'
-import { isFnos, platform } from './platform'
+import { isNative, platform } from './platform'
 
 export type Page = 'home' | 'nodes' | 'subs' | 'connections' | 'rules' | 'cores' | 'logs' | 'settings'
 export type Engine = 'Mihomo' | 'Concord'
@@ -32,11 +32,33 @@ export type Subscription = {
   updated: number
   count: number
   skipped: number
+  notices: number
+  skipCertVerify: boolean
   auto: boolean
   intervalHours: number
   host: string
 }
-export type RegionNode = { id: number; name: string; country: string; protocol: string; delay: number }
+type DelayReason = 'timeout' | 'dns' | 'certificate' | 'connection' | 'protocol' | 'unavailable'
+type DelayResult = { delay: number; delayReason?: DelayReason }
+export type RegionNode = DelayResult & { id: number; name: string; country: string; protocol: string }
+
+// Only render known categories. Raw core errors can include private addresses or credentials.
+export function delayFailure(reason?: DelayReason) {
+  switch (reason) {
+    case 'certificate':
+      return { label: t('证书错误'), detail: t('证书验证失败。请向服务商核对节点域名、证书和有效期。') }
+    case 'dns':
+      return { label: t('DNS 错误'), detail: t('域名解析失败。请检查 NAS 的 DNS 设置和节点域名。') }
+    case 'timeout':
+      return { label: t('连接超时'), detail: t('未在限定时间内收到响应。可在系统设置中延长测速超时。') }
+    case 'connection':
+      return { label: t('连接失败'), detail: t('连接未能建立或已中断。请检查网络、节点地址和端口。') }
+    case 'protocol':
+      return { label: t('协议错误'), detail: t('协议协商失败。请核对节点协议、传输方式和认证信息。') }
+    default:
+      return { label: t('失败'), detail: t('内核未提供具体原因。请重试或检查订阅和测速站点。') }
+  }
+}
 export const versions = { Mihomo: 'v1.19.36', Concord: 'v0.1.1+3' }
 export const modes: Record<Mode, string> = {
   get rule() {
@@ -99,12 +121,13 @@ export function formatBytes(bytes: number) {
 export const remaining = (s: Subscription) =>
   Math.max(0, Math.ceil((Date.parse(s.expire + 'T23:59:59') - now.value) / 86400000))
 
-type Peer = { name: string; protocol: string; delay: number; favorite: boolean; selected: boolean }
+type Peer = DelayResult & { name: string; protocol: string; favorite: boolean; selected: boolean }
 type Snapshot = {
   revision: number
   engine: 'mihomo' | 'concord'
   running: boolean
   autoStart: boolean
+  delayTimeout: number
   proxyAuth: boolean
   hasProxyPassword: boolean
   wanted: boolean
@@ -148,6 +171,7 @@ const empty = () => ({
   mode: 'rule' as Mode,
   running: false,
   autoStart: false,
+  delayTimeout: 5,
   proxyAuth: false,
   hasProxyPassword: false,
   wanted: false,
@@ -211,6 +235,8 @@ const noSub: Subscription = {
   intervalHours: 24,
   updated: 0,
   skipped: 0,
+  notices: 0,
+  skipCertVerify: false,
 }
 export const subscription = computed(() => state.subs.find((s) => s.id === state.subId) ?? noSub)
 export const nodes = ref<RegionNode[]>([])
@@ -228,10 +254,11 @@ export const uptime = computed(() => {
     .join(':')
 })
 export const checking = ref<number[]>([])
-// fnOS and older Docker installations have a password-only administrator.
+// Native packages and older Docker installations have a password-only administrator.
 // Keep the login mode across logout and password changes, never credentials.
-export const authMode = ref<'password' | 'setup' | 'account'>(isFnos ? 'password' : 'account')
+export const authMode = ref<'password' | 'setup' | 'account'>(isNative ? 'password' : 'account')
 export const message = ref(''),
+  toastFailed = ref(false),
   rawError = ref(''),
   lastError = computed(() => serverText(rawError.value)),
   authenticated = ref(false),
@@ -242,7 +269,8 @@ watch(locale, () => {
   message.value = ''
 })
 let toastTimer: number
-export function toast(text: string) {
+export function toast(text: string, failed = false) {
+  toastFailed.value = failed
   message.value = text
   clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => (message.value = ''), 3500)
@@ -323,6 +351,7 @@ function sync(data: Snapshot) {
     country: country(n.name),
     protocol: n.protocol.toUpperCase(),
     delay: n.delay,
+    delayReason: n.delayReason,
   }))
   authenticated.value = true
   consentRequired.value = false
@@ -333,7 +362,7 @@ type Access = { consentRequired: boolean }
 type Session = Access & { authenticated: boolean; setupRequired: boolean; usernameRequired: boolean }
 async function readSession() {
   const session = await request<Session>('session')
-  if (!isFnos)
+  if (!isNative)
     authMode.value = session.setupRequired ? 'setup' : session.usernameRequired ? 'account' : 'password'
   state.online = true
   return session
@@ -387,7 +416,7 @@ export async function login(password: string, username: string) {
     return true
   } catch (e) {
     // Someone may have finished setup in another browser while the form was open.
-    if (e instanceof PanelError && e.status === 409 && !isFnos) {
+    if (e instanceof PanelError && e.status === 409 && !isNative) {
       try {
         await readSession()
       } catch {
@@ -462,7 +491,7 @@ export async function action(name: string, args: object = {}) {
     return true
   } catch (e) {
     rawError.value = explain(e)
-    toast(lastError.value)
+    toast(lastError.value, true)
     if (authenticated.value)
       try {
         await refresh()
@@ -493,26 +522,31 @@ export async function measure(id?: number, auto = false) {
   const revision = state.revision
   const pending = nodes.value.filter((n) => !id || n.id === id)
   checking.value = pending.map((n) => n.id)
+  let failure: DelayReason | undefined
   const results: { name: string; ms: number }[] = []
   async function worker() {
     while (pending.length && state.revision === revision && authenticated.value) {
       const node = pending.shift()!
-      const { delay } = await request<{ delay: number }>('delay', { name: node.name, revision })
+      const { delay, delayReason } = await request<DelayResult>('delay', { name: node.name, revision })
       if (state.revision !== revision) return
       if (delay > 0) results.push({ name: node.name, ms: delay })
+      else failure = delayReason
       const item = nodes.value[node.id - 1]
-      if (item) item.delay = delay
+      if (item) {
+        item.delay = delay
+        item.delayReason = delay < 0 ? delayReason : undefined
+      }
       checking.value = checking.value.filter((i) => i !== node.id)
     }
   }
   try {
     const tasks = await Promise.allSettled(Array.from({ length: Math.min(4, pending.length) }, worker))
     if (state.revision !== revision || tasks.some((t) => t.status === 'rejected')) {
-      toast(t('测速已中止，请检查节点列表或网络'))
+      toast(t('测速已中止，请检查节点列表或网络'), true)
       return
     }
     if (!results.length) {
-      toast(t('测速失败，请检查线路或测速站点可达性'))
+      toast(id ? delayFailure(failure).detail : t('测速失败，请检查线路或测速站点可达性'), true)
       return
     }
     if (auto) await action('select', { name: results.sort((a, b) => a.ms - b.ms)[0].name })

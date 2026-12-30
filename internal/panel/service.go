@@ -27,7 +27,7 @@ type runtime interface {
 	Status() kernel.Status
 	Snapshot(context.Context) (kernel.Metrics, error)
 	Disconnect(context.Context, string) error
-	Delay(context.Context, string) (int, error)
+	Delay(context.Context, string, int) (int, error)
 }
 
 type event struct {
@@ -63,7 +63,7 @@ type Panel struct {
 	down, up int64
 	pid      int
 	stale    bool
-	delays   map[string]int
+	delays   map[string]probeResult
 	recovery recovery
 }
 
@@ -90,7 +90,7 @@ func newPanel(dir string, core runtime, nativePort int) (*Panel, error) {
 	}
 	// Older volumes can contain proxy-password.txt. Leave it untouched for
 	// rollback. It does not enable authentication or supply the new password.
-	s := &Panel{auth: a, core: core, file: filepath.Join(dir, "config.json"), fetch: subscription.Fetch, cfg: initial(), delays: map[string]int{}}
+	s := &Panel{auth: a, core: core, file: filepath.Join(dir, "config.json"), fetch: subscription.Fetch, cfg: initial(), delays: map[string]probeResult{}}
 	raw, err := os.ReadFile(s.file)
 	if err == nil {
 		// Older volumes stored only Running. A saved false must take
@@ -105,7 +105,11 @@ func newPanel(dir string, core runtime, nativePort int) (*Panel, error) {
 			return nil, errors.New("invalid config.json, refusing to overwrite")
 		}
 		c := saved.config
+		if c.DelayTimeout == 0 { // Pre-0.1.1 profiles used a fixed five seconds.
+			c.DelayTimeout = kernel.DefaultDelayTimeout
+		}
 		for i := range c.Profiles {
+			c.Profiles[i].filterCachedNotices()
 			if c.Profiles[i].IntervalHours == 0 { // Saved before per-profile scheduling.
 				c.Profiles[i].IntervalHours = defaultIntervalHours
 			}
@@ -341,7 +345,7 @@ func (s *Panel) view() map[string]any {
 	if active := c.find(c.Active); active != nil {
 		for _, n := range active.Data.Nodes {
 			name, _ := n["name"].(string)
-			nodes = append(nodes, map[string]any{"name": name, "protocol": n["type"], "selected": name == active.Selected, "favorite": slices.Contains(active.Favorites, name), "delay": s.delays[name]})
+			nodes = append(nodes, map[string]any{"name": name, "protocol": n["type"], "selected": name == active.Selected, "favorite": slices.Contains(active.Favorites, name), "delay": s.delays[name].Delay, "delayReason": s.delays[name].Reason})
 		}
 	}
 	sample := int64(0)
@@ -360,7 +364,7 @@ func (s *Panel) view() map[string]any {
 	slices.Reverse(logs)
 	return map[string]any{"revision": c.Revision, "engine": c.Engine, "running": s.pid != 0, "wanted": c.Running, "mode": c.Mode, "since": s.since,
 		"subId": c.Active, "subs": subs, "nodes": nodes, "rules": c.Rules, "host": c.Host, "port": c.Port, "logs": logs,
-		"autoStart": c.AutoStart, "nativePort": s.nativePort,
+		"autoStart": c.AutoStart, "nativePort": s.nativePort, "delayTimeout": c.DelayTimeout,
 		"proxyAuth": c.ProxyAuth, "hasProxyPassword": c.ProxyPassword != "",
 		"lastCheck": s.lastCheck, "lastProtocol": s.lastProtocol, "lastClient": s.lastClient,
 		"retryAt":   s.recovery.retryAt(),
@@ -369,23 +373,25 @@ func (s *Panel) view() map[string]any {
 }
 
 type command struct {
-	Action        string        `json:"action"`
-	Revision      int64         `json:"revision"`
-	Name          string        `json:"name"`
-	ID            int           `json:"id"`
-	IDs           []string      `json:"ids"`
-	Mode          string        `json:"mode"`
-	Engine        kernel.Engine `json:"engine"`
-	URL           string        `json:"url"`
-	YAML          string        `json:"yaml"`
-	Auto          bool          `json:"auto"`
-	IntervalHours *int          `json:"intervalHours"`
-	Enabled       *bool         `json:"enabled"`
-	Password      string        `json:"password,omitempty"`
-	Rules         []Rule        `json:"rules"`
-	Host          string        `json:"host"`
-	Port          int           `json:"port"`
-	scheduled     bool
+	DelayTimeout   int           `json:"delayTimeout"`
+	Action         string        `json:"action"`
+	Revision       int64         `json:"revision"`
+	Name           string        `json:"name"`
+	ID             int           `json:"id"`
+	IDs            []string      `json:"ids"`
+	Mode           string        `json:"mode"`
+	Engine         kernel.Engine `json:"engine"`
+	URL            string        `json:"url"`
+	YAML           string        `json:"yaml"`
+	Auto           bool          `json:"auto"`
+	IntervalHours  *int          `json:"intervalHours"`
+	SkipCertVerify *bool         `json:"skipCertVerify"`
+	Enabled        *bool         `json:"enabled"`
+	Password       string        `json:"password,omitempty"`
+	Rules          []Rule        `json:"rules"`
+	Host           string        `json:"host"`
+	Port           int           `json:"port"`
+	scheduled      bool
 }
 
 var errBusy = errors.New("其他操作正在进行，请稍后重试")
@@ -461,14 +467,15 @@ func (s *Panel) apply(ctx context.Context, q command) error {
 	prevProfile, active := prev.find(prev.Active), next.find(next.Active)
 	authChanged := prev.ProxyAuth != next.ProxyAuth || prev.ProxyPassword != next.ProxyPassword
 	reload := authChanged || q.Action == "restart" || prev.Engine != next.Engine || prev.Active != next.Active || prev.Mode != next.Mode || !reflect.DeepEqual(prev.Rules, next.Rules) ||
-		(active != nil && prevProfile != nil && !reflect.DeepEqual(active.Data.Nodes, prevProfile.Data.Nodes))
+		(active != nil && prevProfile != nil && (active.SkipCertVerify != prevProfile.SkipCertVerify ||
+			!reflect.DeepEqual(active.Data.Nodes, prevProfile.Data.Nodes)))
 	selectOnly := active != nil && prevProfile != nil && active.Selected != prevProfile.Selected
 	if reload || selectOnly || next.Running != wasRunning {
 		s.egress.stop()
 	}
 	switched := false
 	switch {
-	case q.Action == "autostart" || q.Action == "proxy.auth" && !wasRunning:
+	case q.Action == "delay.timeout" || q.Action == "autostart" || q.Action == "proxy.auth" && !wasRunning:
 		// A pending retry will pick up the new credentials when it runs.
 	case !next.Running && wasRunning:
 		s.core.Close()
@@ -538,7 +545,7 @@ func (s *Panel) apply(ctx context.Context, q command) error {
 	if next.Running && s.pid == 0 && (wasRunning || switched) {
 		s.scheduleRetry("内核意外停止")
 	}
-	if reload {
+	if reload || next.DelayTimeout != prev.DelayTimeout {
 		clear(s.delays)
 	}
 	s.log("info", label)
@@ -548,6 +555,9 @@ func (s *Panel) apply(ctx context.Context, q command) error {
 func (s *Panel) edit(ctx context.Context, c *config, q command) (string, error) {
 	p := c.find(c.Active)
 	switch q.Action {
+	case "delay.timeout":
+		c.DelayTimeout = q.DelayTimeout
+		return fmt.Sprintf("测速超时已设为 %d 秒", q.DelayTimeout), nil
 	case "proxy.auth":
 		if q.Enabled == nil {
 			return "", errors.New("请指定是否开启代理认证")
@@ -680,6 +690,12 @@ func (s *Panel) subscription(ctx context.Context, c *config, q command) (string,
 		}
 		p.Name = strings.TrimSpace(q.Name)
 		p.Auto = q.Auto
+		if q.SkipCertVerify != nil {
+			p.SkipCertVerify = *q.SkipCertVerify
+		} else if q.YAML != "" || q.URL != "" && strings.TrimSpace(q.URL) != p.URL {
+			// A replacement source never inherits an exception implicitly.
+			p.SkipCertVerify = false
+		}
 		if q.IntervalHours != nil {
 			if err := validateInterval(*q.IntervalHours); err != nil {
 				return "", err

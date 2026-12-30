@@ -66,6 +66,10 @@ func filter(peers []fields, local bool) (Result, error) {
 	var result Result
 	for _, source := range peers {
 		name := strings.TrimSpace(source.text("name"))
+		if IsProviderNotice(name) {
+			result.Notices++
+			continue
+		}
 		key := strings.ToLower(name)
 		if name == "" || len(name) > 256 || strings.ContainsRune(name, ',') || reserved[key] {
 			result.Skipped++
@@ -134,6 +138,16 @@ func scalar(n *yaml.Node) string {
 }
 
 func (m fields) text(key string) string { return scalar(m[key]) }
+
+// A malformed value must not be mistaken for a missing option and silently
+// replaced with a legacy value or a protocol default.
+func optionalScalar(n *yaml.Node) (string, bool) {
+	if n == nil || n.ShortTag() == "!!null" {
+		return "", true
+	}
+	v := scalar(n)
+	return v, n.Kind == yaml.ScalarNode && v == n.Value
+}
 
 func optionName(value string) bool {
 	if value == "" || len(value) > 64 {
@@ -224,15 +238,23 @@ func (m fields) peer(name string, local bool) map[string]any {
 			return nil
 		}
 		if kind == "vmess" {
-			alter := m.text("alterId")
-			if alter == "" {
-				alter = "0"
+			alter := 0
+			found := false
+			for _, key := range []string{"alterId", "alterid", "alter-id"} {
+				raw, ok := optionalScalar(m[key])
+				if !ok {
+					return nil
+				}
+				if raw == "" {
+					continue
+				}
+				value, err := strconv.ParseUint(raw, 10, 16)
+				if err != nil || found && int(value) != alter {
+					return nil
+				}
+				alter, found = int(value), true
 			}
-			value, e := strconv.ParseUint(alter, 10, 16)
-			if e != nil {
-				return nil
-			}
-			out["alterId"] = int(value)
+			out["alterId"] = alter
 			cipher := m.text("cipher")
 			if cipher == "" {
 				cipher = "auto"
@@ -337,26 +359,18 @@ func (m fields) reality(out map[string]any) bool {
 }
 
 func (m fields) transport(out map[string]any) bool {
-	network := m.text("network")
+	network := strings.ToLower(m.text("network"))
 	switch network {
 	case "", "tcp":
 		return true
-	case "ws":
-		opts := mapping(m["ws-opts"])
-		ws := map[string]any{}
-		if path := opts.text("path"); path != "" {
-			if !strings.HasPrefix(path, "/") {
-				return false
-			}
-			ws["path"] = path
+	case "ws", "httpupgrade":
+		ws := m.webSocketOptions()
+		if ws == nil {
+			return false
 		}
-		headers := mapping(opts["headers"])
-		host := headers.text("Host")
-		if host == "" {
-			host = headers.text("host")
-		}
-		if host != "" {
-			ws["headers"] = map[string]any{"Host": host}
+		if network == "httpupgrade" {
+			network = "ws"
+			ws["v2ray-http-upgrade"] = true
 		}
 		out["ws-opts"] = ws
 	case "grpc":

@@ -17,8 +17,17 @@ import {
 } from 'lucide-vue-next'
 import Modal from '../components/Modal.vue'
 import DeviceAccess from '../components/DeviceAccess.vue'
-import { isFnos, platform } from '../platform'
-import { action, changePassword, copyProxyAddress, lastError, logout, proxyAddress, state } from '../store'
+import { isNative, platform } from '../platform'
+import {
+  action,
+  changePassword,
+  checking,
+  copyProxyAddress,
+  lastError,
+  logout,
+  proxyAddress,
+  state,
+} from '../store'
 
 const themes = [
   { value: 'light', label: '浅色', icon: Sun, tones: ['light'] },
@@ -26,12 +35,22 @@ const themes = [
   { value: 'system', label: '跟随系统', icon: Monitor, tones: ['light', 'dark'] },
 ] as const
 
+const savingTimeout = ref<number>()
+async function setDelayTimeout(seconds: number) {
+  savingTimeout.value = seconds
+  try {
+    await action('delay.timeout', { delayTimeout: seconds })
+  } finally {
+    savingTimeout.value = undefined
+  }
+}
+
 const host = ref(state.host)
 const draftPort = ref(String(state.port))
 const port = computed({
-  get: () => (isFnos ? String(state.port) : draftPort.value),
+  get: () => (isNative ? String(state.port) : draftPort.value),
   set: (value: string) => {
-    if (!isFnos) draftPort.value = value
+    if (!isNative) draftPort.value = value
   },
 })
 const hostInput = ref<HTMLInputElement>()
@@ -63,7 +82,7 @@ function editAddress() {
 watch(
   () => [state.host, state.port] as const,
   (_, [oldHost, oldPort]) => {
-    if (host.value === oldHost && (isFnos || port.value === String(oldPort))) restoreForm()
+    if (host.value === oldHost && (isNative || port.value === String(oldPort))) restoreForm()
   }
 )
 
@@ -256,6 +275,22 @@ onBeforeUnmount(() => {
             </label>
           </div>
         </div>
+        <div class="foot">
+          <b>{{ t('测速超时') }}</b>
+          <div class="interval" role="radiogroup" :aria-label="t('测速超时')">
+            <label v-for="seconds in [5, 10, 15]" :key="seconds">
+              <input
+                type="radio"
+                name="delayTimeout"
+                :value="seconds"
+                :checked="(savingTimeout ?? state.delayTimeout) === seconds"
+                :disabled="state.busy || !state.online || !!checking.length"
+                @change="setDelayTimeout(seconds)"
+              />
+              <span>{{ t('{seconds} 秒', { seconds }) }}</span>
+            </label>
+          </div>
+        </div>
       </section>
 
       <form class="card panel" @submit.prevent="saveAddress" @keydown.esc="restoreForm" novalidate>
@@ -286,7 +321,7 @@ onBeforeUnmount(() => {
               ref="portInput"
               v-model="port"
               class="field"
-              :readonly="isFnos"
+              :readonly="isNative"
               :disabled="state.busy"
               inputmode="numeric"
               autocomplete="off"
@@ -676,6 +711,11 @@ input[type='radio']:focus-visible + span {
 .language-row + .foot {
   margin-top: 0;
 }
+.foot + .foot {
+  margin-top: 12px;
+  padding-top: 0;
+  border: 0;
+}
 .foot {
   justify-content: space-between;
   gap: 12px;
@@ -710,6 +750,10 @@ input[type='radio']:focus-visible + span {
   color: var(--blue);
   background: var(--panel);
   box-shadow: 0 1px 4px #17244418;
+}
+.interval :disabled + span {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 .address {
   grid-template-columns: minmax(0, 2fr) minmax(83px, 1fr);

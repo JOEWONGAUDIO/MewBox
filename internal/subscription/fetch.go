@@ -23,6 +23,7 @@ type Result struct {
 	Used, Total int64 // bytes, zero when not reported
 	Expire      int64 // Unix seconds
 	Skipped     int
+	Notices     int // Provider messages are counted separately from unsupported nodes.
 }
 
 const maxBytes = 2 << 20
@@ -141,6 +142,37 @@ func ValidateURL(raw string) error {
 type dialFunc func(context.Context, string, string) (net.Conn, error)
 type lookupFunc func(context.Context, string, string) ([]netip.Addr, error)
 
+// ErrDNS is deliberately independent of the private host being resolved.
+var ErrDNS = errors.New("订阅域名解析失败")
+
+// ResolvePublicPeer applies the same destination checks to optional connectivity
+// diagnostics and subscription downloads. Callers must dial a returned IP.
+func ResolvePublicPeer(ctx context.Context, host string) ([]netip.Addr, error) {
+	return resolvePublic(ctx, host, net.DefaultResolver.LookupNetIP)
+}
+
+func resolvePublic(ctx context.Context, host string, lookup lookupFunc) ([]netip.Addr, error) {
+	if !validHost(host, false) {
+		return nil, errBlocked
+	}
+	var ips []netip.Addr
+	if literal, e := netip.ParseAddr(host); e == nil {
+		ips = []netip.Addr{literal}
+	} else {
+		var err error
+		ips, err = lookup(ctx, "ip", strings.TrimSuffix(host, ".")+".")
+		if err != nil || len(ips) == 0 {
+			return nil, ErrDNS
+		}
+	}
+	for _, ip := range ips {
+		if !validIP(ip, false) {
+			return nil, errBlocked
+		}
+	}
+	return ips, nil
+}
+
 // Validate the entire DNS answer before the first connect. Dialing a literal
 // keeps the HTTP Host header and TLS SNI intact and prevents a second lookup.
 func publicDial(lookup lookupFunc, dial dialFunc) dialFunc {
@@ -148,22 +180,12 @@ func publicDial(lookup lookupFunc, dial dialFunc) dialFunc {
 		ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 		defer cancel()
 		host, port, err := net.SplitHostPort(address)
-		if err != nil || !validHost(host, false) {
+		if err != nil {
 			return nil, errBlocked
 		}
-		var ips []netip.Addr
-		if literal, e := netip.ParseAddr(host); e == nil {
-			ips = []netip.Addr{literal}
-		} else {
-			ips, err = lookup(ctx, "ip", strings.TrimSuffix(host, ".")+".")
-			if err != nil || len(ips) == 0 {
-				return nil, errors.New("订阅域名解析失败")
-			}
-		}
-		for _, ip := range ips {
-			if !validIP(ip, false) {
-				return nil, errBlocked
-			}
+		ips, err := resolvePublic(ctx, host, lookup)
+		if err != nil {
+			return nil, err
 		}
 		for _, ip := range ips {
 			if ctx.Err() != nil {

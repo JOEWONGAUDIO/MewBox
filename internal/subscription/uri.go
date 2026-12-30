@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
-	"net"
 	"net/netip"
 	"net/url"
 	"slices"
@@ -116,6 +115,21 @@ func (p params) accepts(key string, choices ...string) bool {
 	return slices.Contains(choices, p.take(key))
 }
 
+func verificationHint(key string) bool {
+	return key == "insecure" || key == "allowInsecure" || key == "skip-cert-verify"
+}
+
+// Legacy links may ask to skip verification. Recognize and discard these
+// booleans, never pass them to the core or treat them as user consent.
+func (p params) discardVerificationHints() bool {
+	for k := range p {
+		if verificationHint(k) && !p.accepts(k, "", "0", "1", "false", "true") {
+			return false
+		}
+	}
+	return true
+}
+
 func parseLink(line string) fields {
 	scheme, data, ok := strings.Cut(line, "://")
 	if !ok {
@@ -168,8 +182,7 @@ func parseLink(line string) fields {
 		m["cipher"], m["password"] = strNode(user), strNode(password)
 		return m
 	}
-	if user == "" || !validText(user) || !p.accepts("insecure", "", "0", "false") ||
-		!p.accepts("allowInsecure", "", "0", "false") {
+	if user == "" || !validText(user) || !p.discardVerificationHints() {
 		return nil
 	}
 	switch u.Scheme {
@@ -289,23 +302,9 @@ func (p params) transport(m fields) bool {
 	switch network {
 	case "", "tcp":
 		return p.accepts("headerType", "", "none")
-	case "ws":
-		host := p.take("host")
-		if host != "" {
-			h, port, err := net.SplitHostPort(host)
-			if err == nil {
-				n, err := strconv.ParseUint(port, 10, 16)
-				if err != nil || n == 0 {
-					return false
-				}
-			} else {
-				h = host
-			}
-			if !validHost(h, true) {
-				return false
-			}
-		}
-		m["ws-opts"] = object(fields{"path": strNode(p.take("path")), "headers": object(fields{"Host": strNode(host)})})
+	case "ws", "httpupgrade":
+		// Validate path and Host once, alongside the equivalent YAML options.
+		m["ws-opts"] = object(fields{"path": strNode(p.take("path")), "headers": object(fields{"Host": strNode(p.take("host"))})})
 	case "grpc":
 		if !p.accepts("mode", "", "gun") {
 			return false
@@ -346,12 +345,12 @@ func vmessJSON(raw []byte) fields {
 			}
 			p[key] = v
 		case json.Number:
-			if key != "port" && key != "v" && key != "aid" {
+			if key != "port" && key != "v" && key != "aid" && !verificationHint(key) {
 				return nil
 			}
 			p[key] = v.String()
 		case bool:
-			if key != "allowInsecure" {
+			if !verificationHint(key) {
 				return nil
 			}
 			p[key] = strconv.FormatBool(v)
@@ -362,7 +361,7 @@ func vmessJSON(raw []byte) fields {
 	if token, err := d.Token(); err != nil || token != json.Delim('}') {
 		return nil
 	}
-	if _, err := d.Token(); err != io.EOF || !p.accepts("v", "2") || !p.accepts("allowInsecure", "", "false", "0") {
+	if _, err := d.Token(); err != io.EOF || !p.accepts("v", "2") || !p.discardVerificationHints() {
 		return nil
 	}
 	m := fields{"name": strNode(p.take("ps")), "server": strNode(p.take("add")), "type": strNode("vmess"),
@@ -372,7 +371,7 @@ func vmessJSON(raw []byte) fields {
 		return nil
 	}
 	m["cipher"] = strNode(cipher)
-	network, mode, tls := p.take("net"), p.take("type"), p.take("tls")
+	network, mode, tls := strings.ToLower(p.take("net")), p.take("type"), p.take("tls")
 	options := params{"type": network, "security": tls}
 	if tls == "" {
 		options["security"] = "none"
