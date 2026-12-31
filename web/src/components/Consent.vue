@@ -78,6 +78,7 @@ async function submit(action: 'accept' | 'exit') {
                   }
                 )
               }}
+              {{ t('NAS 默认每周向 GitHub 检查一次更新，可在系统设置中关闭。') }}
             </span>
           </li>
         </ul>

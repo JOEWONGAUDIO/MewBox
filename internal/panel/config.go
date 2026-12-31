@@ -85,7 +85,7 @@ func (p *profile) due(now time.Time) bool {
 }
 
 func initial() config {
-	return config{DelayTimeout: kernel.DefaultDelayTimeout, Revision: 1, Next: 1, Engine: kernel.Mihomo, Mode: "rule", Port: 7890, Rules: []Rule{{1, "MATCH", "", nodePolicy, true}}}
+	return config{DelayTimeout: kernel.DefaultDelayTimeout, Revision: 1, Next: 1, Engine: kernel.Concord, Mode: "rule", Port: 7890, Rules: []Rule{{1, "MATCH", "", nodePolicy, true}}}
 }
 func (c config) find(id int) *profile {
 	for i := range c.Profiles {

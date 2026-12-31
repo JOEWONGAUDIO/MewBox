@@ -92,6 +92,9 @@ func TestDockerSetupLifecycle(t *testing.T) {
 		t.Fatal("unexpected plaintext bootstrap file")
 	}
 	servePanel(t, s, apiRequest("/api/consent", validConsentBody, session), 200)
+	if state := servePanel(t, s, apiRequest("/api/state", "", session), 200); !bytes.Contains(state.Body.Bytes(), []byte(`"engine":"concord"`)) {
+		t.Fatal("a new Docker installation should select Concord")
+	}
 	servePanel(t, s, apiRequest("/api/password", accountBody("other", next), session), 400)
 	servePanel(t, s, apiRequest("/api/password", passBody(next), session), 200)
 	servePanel(t, s, apiRequest("/api/state", "", session), 401)

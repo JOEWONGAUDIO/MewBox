@@ -1,13 +1,15 @@
 import { checkLogin, checkProxyAuth } from './access.mjs'
 import { checkModeChanges, mockEgress } from './egress.mjs'
 import { checkSubscriptionSafety, checkDelayTimeout, checkDelayFeedback } from './probes.mjs'
+import { checkUpdates } from './updates.mjs'
+import { checkCardAppearance } from './appearance.mjs'
 import './catalog.mjs'
 import { checkPhrases, checkLanguages } from './languages.mjs'
 import { strict as assert } from 'node:assert'
 import { existsSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawn, spawnSync } from 'node:child_process'
@@ -317,6 +319,8 @@ async function layouts() {
   }
   await checkSidebarVersion(p)
   await checkAppearance(p)
+  await checkUpdates(p, base)
+  await checkCardAppearance(p, base)
   await p.close()
   assert.deepEqual(failures, [])
   console.log('Layout OK: 8 pages × 10 widths')
@@ -586,7 +590,7 @@ async function interactions(width) {
   if (width > 960) {
     await checkMemoryDisplay(p)
     await go('settings')
-    await deviceAccess(p, 'Mihomo')
+    await deviceAccess(p, 'Concord')
     await home()
   }
   await p.getByLabel('流量时间范围').selectOption('300')
@@ -603,23 +607,30 @@ async function interactions(width) {
   await act('收藏 ' + routeName)
   await p.locator('.star.starred').waitFor()
   await go('cores')
+  const cards = p.locator('.cards .engine')
+  assert.deepEqual(await cards.locator('h2').allTextContents(), ['Concord', 'Mihomo'])
+  assert.equal(await p.locator('.engine.selected h2').textContent(), 'Concord')
+  const [firstBox, secondBox] = await Promise.all([cards.first().boundingBox(), cards.last().boundingBox()])
+  if (width > 720) assert.ok(firstBox.x < secondBox.x && firstBox.y === secondBox.y)
+  else assert.ok(firstBox.y < secondBox.y)
   await act('查看版本信息')
+  assert.deepEqual(await p.locator('dialog .split b').allTextContents(), ['Concord', 'Mihomo'])
   assert.match(
     await p.locator('dialog').innerText(),
     synology ? /DSM 套件中心更新 MewBox/ : native ? /MewBox/ : /Docker 镜像/
   )
   await p.keyboard.press('Escape')
-  await act('切换至 Concord')
+  await act('切换至 Mihomo')
   await p.keyboard.press('Escape')
-  assert.match(await p.locator('.overview').innerText(), /Mihomo/)
-  await act('切换至 Concord')
+  assert.match(await p.locator('.overview').innerText(), /Concord/)
+  await act('切换至 Mihomo')
   await confirm()
-  await p.locator('.overview').filter({ hasText: 'Concord' }).waitFor()
+  await p.locator('.overview').filter({ hasText: 'Mihomo' }).waitFor()
   await p.reload()
-  assert.match(await p.locator('.overview').innerText(), /Concord[\s\S]*日本 02/)
+  assert.match(await p.locator('.overview').innerText(), /Mihomo[\s\S]*日本 02/)
   if (width <= 960) {
     await go('settings')
-    await deviceAccess(p, 'Concord')
+    await deviceAccess(p, 'Mihomo')
   }
   await home()
   assert.equal(await progress(), 1)
@@ -720,9 +731,9 @@ async function interactions(width) {
   await uriSubscription(p)
   await checkSubscriptionSafety(p, base)
   await go('cores')
-  await act('切换至 Mihomo')
+  await act('切换至 Concord')
   await confirm()
-  await p.locator('.overview').filter({ hasText: 'Mihomo' }).waitFor()
+  await p.locator('.overview').filter({ hasText: 'Concord' }).waitFor()
   await go('settings')
   if (width <= 960) {
     await act('修改管理密码')
@@ -755,6 +766,12 @@ try {
     const init = spawnSync(binary, ['init-admin'], { env, input: password, timeout: 10000 })
     assert.equal(init.status, 0, 'Unable to initialize the installation password')
   }
+  // Keep scheduled checks offline even after consent and during long browser runs.
+  const checkedAt = Date.now()
+  await writeFile(
+    join(dir, 'updates.json'),
+    JSON.stringify({ frequency: 'weekly', latest: version, ignored: '', checkedAt, attemptedAt: checkedAt })
+  )
   browser = await chromium.launch({ executablePath, headless: true })
   server = spawn(binary, ['serve'], { env, stdio: ['ignore', 'ignore', 'inherit'] })
   for (let i = 0; i < 120; i++) {

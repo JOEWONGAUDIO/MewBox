@@ -70,7 +70,10 @@ func TestLiveDeviceCheck(t *testing.T) {
 	commitAction(t, s, command{Action: "sub.save", Name: "Isolated", YAML: "proxies: [{name: MewBoxCheck, type: http, server: 10.0.0.1, port: 9000}]"})
 	commitAction(t, s, command{Action: "rules", Rules: []Rule{{ID: 1, Type: "MATCH", Target: "REJECT", Enabled: true}}})
 	commitAction(t, s, command{Action: "start"})
-	for _, engine := range []kernel.Engine{kernel.Mihomo, kernel.Concord} {
+	if status := core.Status(); status.PID == 0 || status.Engine != kernel.Concord {
+		t.Fatal("first activation did not start the bundled Concord core")
+	}
+	for _, engine := range []kernel.Engine{kernel.Concord, kernel.Mihomo} {
 		if s.cfg.Engine != engine {
 			commitAction(t, s, command{Action: "engine", Engine: engine})
 		}

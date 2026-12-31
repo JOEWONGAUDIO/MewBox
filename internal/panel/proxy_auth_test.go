@@ -125,7 +125,7 @@ func TestProxyAuthRuntime(t *testing.T) {
 	if s.lastCheck != 0 || s.lastClient != "" || s.lastProtocol != "" {
 		t.Fatal("device check still refers to obsolete credentials")
 	}
-	commitAction(t, s, command{Action: "engine", Engine: kernel.Concord})
+	commitAction(t, s, command{Action: "engine", Engine: kernel.Mihomo})
 	assertAuth("nas:" + secret)
 	commitAction(t, s, proxyEdit(true, replacement))
 	assertAuth("nas:" + replacement)

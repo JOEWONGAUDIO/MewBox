@@ -4,6 +4,7 @@ import common from './common'
 import auth from './auth'
 import data from './data'
 import shell from './shell'
+import updates from './updates'
 import monitor from './monitor'
 import server from './server'
 import coreMessages from './service-core'
@@ -19,6 +20,7 @@ const messages: Messages = {
   ...common,
   ...auth,
   ...shell,
+  ...updates,
   ...data,
   ...monitor,
   ...server,

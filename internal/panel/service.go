@@ -47,6 +47,7 @@ type Panel struct {
 	checkPort                int
 	checkToken               string
 	egress                   egressProbe
+	updates                  releaseChecks
 	lastCheck                int64
 	lastProtocol, lastClient string
 
@@ -139,6 +140,7 @@ func newPanel(dir string, core runtime, nativePort int) (*Panel, error) {
 		s.nativePort = nativePort
 		s.cfg.Port = nativePort
 	}
+	s.updates.init(dir)
 	s.log("info", "管理服务已启动")
 	if s.cfg.AutoStart && s.cfg.Active == 0 {
 		s.log("info", "没有可用订阅，已跳过自动开启代理")
@@ -258,6 +260,15 @@ func (s *Panel) sample(ctx context.Context) {
 	s.sampled = at
 }
 func (s *Panel) Run(ctx context.Context) {
+	// A slow GitHub response must never delay proxy recovery or subscriptions.
+	if s.auth != nil {
+		updatesDone := make(chan struct{})
+		go func() {
+			defer close(updatesDone)
+			s.runReleaseChecks(ctx)
+		}()
+		defer func() { <-updatesDone }()
+	}
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	subscriptions := time.NewTicker(time.Minute)
@@ -364,8 +375,8 @@ func (s *Panel) view() map[string]any {
 	copy(logs, s.events)
 	slices.Reverse(logs)
 	return map[string]any{"revision": c.Revision, "engine": c.Engine, "running": s.pid != 0, "wanted": c.Running, "mode": c.Mode, "since": s.since,
-		"appVersion": web.Version,
-		"subId":      c.Active, "subs": subs, "nodes": nodes, "rules": c.Rules, "host": c.Host, "port": c.Port, "logs": logs,
+		"appVersion": web.Version, "updates": s.updates.status(),
+		"subId": c.Active, "subs": subs, "nodes": nodes, "rules": c.Rules, "host": c.Host, "port": c.Port, "logs": logs,
 		"autoStart": c.AutoStart, "nativePort": s.nativePort, "delayTimeout": c.DelayTimeout,
 		"proxyAuth": c.ProxyAuth, "hasProxyPassword": c.ProxyPassword != "",
 		"lastCheck": s.lastCheck, "lastProtocol": s.lastProtocol, "lastClient": s.lastClient,

@@ -15,17 +15,21 @@ check_native_uninstall() {
     printf 'private\n' > var/data/admin-password.txt
     printf '{}\n' > var/data/config.json
     printf '{}\n' > var/data/consent.json
+    printf '%s\n' '{"frequency":"weekly","ignored":"0.1.4","latest":"0.1.4","checkedAt":1000,"attemptedAt":1000}' > var/data/updates.json
+    cp var/data/updates.json var/data/.pending-7788
+    cp var/data/updates.json var/previous-1234Abcd/data/updates.json
     printf 'log\n' > var/service.log
     : > var/resume-on-upgrade
     for mode in UPGRADE REPAIR UNKNOWN ''; do
         env "$status=$mode" "$callback"
         [[ -s var/data/admin.json && -s var/previous-1234Abcd/data/admin.json ]]
+        [[ -s var/data/updates.json && -s var/data/.pending-7788 ]]
     done
     exec 8>>var/instance.lock
     flock -n 8
     if env "$status=UNINSTALL" "$callback"; then echo 'Deleted live data' >&2; exit 1; fi
     exec 8>&-
-    [[ -s var/data/admin.json ]]
+    [[ -s var/data/admin.json && -s var/data/updates.json ]]
     env "$status=UNINSTALL" "$callback"
     env "$status=UNINSTALL" "$callback"
     for name in data service.log service.pid service.pid.tmp instance.lock service.lock resume-on-upgrade \
@@ -40,9 +44,10 @@ check_native_uninstall() {
     mkdir var/data
     cp outside/data/admin.json var/data/admin.json
     echo keep > var/data/notes
+    echo keep > var/data/updates.json.backup
     env "$status=UNINSTALL" "$callback"
-    [[ -s var/data/notes && ! -e var/data/admin.json ]]
-    unlink var/data/notes
+    [[ -s var/data/notes && -s var/data/updates.json.backup && ! -e var/data/admin.json ]]
+    rm -- var/data/notes var/data/updates.json.backup
     rmdir var/data
     echo "PASS clean uninstall, old auto-backups, live lock, repeated callback, links and unrelated files"
 }

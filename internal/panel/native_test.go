@@ -119,9 +119,13 @@ func TestNativeAdminAndAddress(t *testing.T) {
 		var state struct {
 			NativePort, Port int
 			Host             string
+			Engine           string
 		}
 		if json.Unmarshal(resp.Body.Bytes(), &state) != nil || state.NativePort != wantPort || state.Port != wantPort || state.Host != wantHost {
 			t.Fatal("native API diverged from the actual listener")
+		}
+		if state.Engine != "concord" {
+			t.Fatal("a new native installation should default to Concord and retain it across port changes")
 		}
 	}
 	checkState(17890, "")

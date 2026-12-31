@@ -13,6 +13,7 @@ spec = importlib.util.spec_from_file_location("uninstall", Path(__file__).with_n
 script = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(script)
 ADMIN = {"Salt": "sample-salt-for-testing", "Digest": "A" * 43 + "="}
+UPDATES = dict(frequency="weekly", ignored="0.1.4", latest="0.1.4", checkedAt=1000, attemptedAt=1000)
 
 
 class Uninstall(unittest.TestCase):
@@ -53,6 +54,7 @@ class Uninstall(unittest.TestCase):
     def test_uninstall(self):
         for name, value in {"admin.json": ADMIN,
                             "config.json": dict(Engine="mihomo", Profiles=[], Active=0, Mode="rule", Rules=[]),
+                            "updates.json": UPDATES, ".pending-456": UPDATES,
                             "consent.json": {"version": 1}, ".pending-123": {"version": 1}}.items():
             (self.data / name).write_text(json.dumps(value))
         (self.data / "proxy-password.txt").write_text("old-fixture-password")
@@ -63,6 +65,32 @@ class Uninstall(unittest.TestCase):
         self.assertTrue(self.stopped)
         self.assertEqual(set(os.listdir(self.data)), {"my-notes", "personal"})
         self.assertTrue((self.data / "personal/config.json").exists())
+
+    def test_update_records(self):
+        self.attached = False
+        updates = self.data / "updates.json"
+        updates.write_text(json.dumps(UPDATES))
+        # A cache alone should not identify an unrelated directory as MewBox.
+        self.assertRaises(SystemExit, script.uninstall)
+        admin = self.data / "admin.json"
+        admin.write_text(json.dumps(ADMIN))
+        for invalid in (dict(extra=True), dict(frequency="hourly"), dict(checkedAt=True), dict(attemptedAt=0),
+                        dict(ignored="0.01.4"), dict(latest="not-a-version")):
+            with self.subTest(invalid=invalid):
+                updates.write_text(json.dumps(dict(UPDATES, **invalid)))
+                self.assertRaises(SystemExit, script.uninstall)
+                self.assertTrue(admin.exists() and updates.exists())
+        updates.write_text(json.dumps(UPDATES))
+        pending = self.data / ".pending-123"
+        pending.write_text('{"other":"app"}')
+        self.assertRaises(SystemExit, script.uninstall)
+        self.assertTrue(admin.exists() and updates.exists() and pending.exists())
+        pending.unlink()
+        backup = self.data / "updates.json.backup"
+        backup.write_text("keep")
+        updates.write_text(json.dumps(dict(frequency="never", ignored="", latest="", checkedAt=0, attemptedAt=0)))
+        script.uninstall()
+        self.assertEqual(os.listdir(self.data), [backup.name])
 
     def test_unsafe(self):
         password = self.data / "admin-password.txt"

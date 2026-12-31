@@ -7,7 +7,7 @@ import { platform } from '../platform'
 import Modal from '../components/Modal.vue'
 const target = ref<Engine>(),
   confirming = ref(false)
-const engines: Engine[] = ['Mihomo', 'Concord']
+const engines: Engine[] = ['Concord', 'Mihomo']
 async function apply() {
   const next = target.value
   if (!next) return

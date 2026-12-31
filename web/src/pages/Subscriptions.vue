@@ -5,21 +5,19 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
-  Cloud,
-  Compass,
   FileUp,
   Network,
-  Orbit,
   Pencil,
   Plus,
   RefreshCw,
   Search,
   ShieldAlert,
   Trash2,
-  Waves,
   X,
 } from 'lucide-vue-next'
 import Modal from '../components/Modal.vue'
+import SubscriptionArt from '../components/SubscriptionArt.vue'
+import SubscriptionCat from '../components/SubscriptionCat.vue'
 import {
   state,
   action as send,
@@ -32,7 +30,6 @@ import {
   type Subscription,
 } from '../store'
 
-const icons = [Cloud, Orbit, Waves, Compass]
 const query = ref('')
 const visible = computed(() => {
   const key = query.value.trim().toLowerCase()
@@ -252,6 +249,7 @@ async function applyAction() {
 
 <template>
   <section class="subscriptions stack">
+    <SubscriptionArt />
     <div v-if="state.subs.length" class="tools">
       <div class="search">
         <Search :size="17" />
@@ -298,9 +296,7 @@ async function applyAction() {
         :aria-label="s.name"
       >
         <div class="identity">
-          <span class="mark" :class="'tone-' + (s.id % icons.length)">
-            <component :is="icons[s.id % icons.length]" :size="24" :stroke-width="1.8" />
-          </span>
+          <SubscriptionCat :id="s.id" />
           <div class="titles">
             <div class="name">
               <strong class="card-title" :title="s.name">{{ s.name }}</strong>
@@ -409,7 +405,7 @@ async function applyAction() {
       </article>
     </div>
     <div v-else-if="!state.subs.length" class="card no-results">
-      <span class="mark"><Cloud :size="25" /></span>
+      <SubscriptionCat />
       <strong class="card-title">{{ t('添加第一份订阅') }}</strong>
       <p>{{ t('使用 HTTPS 订阅地址，或导入 Clash YAML、Base64 和节点 URI 列表。') }}</p>
       <button class="btn primary" :disabled="locked" @click="edit()">
@@ -668,7 +664,6 @@ async function applyAction() {
 .identity,
 .name,
 .in-use,
-.mark,
 .quota,
 .facts,
 .facts span,
@@ -722,28 +717,6 @@ async function applyAction() {
 }
 .identity {
   gap: 3px;
-}
-.mark {
-  flex: none;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  margin-right: 9px;
-  color: var(--blue);
-  background: var(--tint);
-}
-.tone-2 {
-  color: var(--green);
-  background: color-mix(in srgb, currentColor 11%, transparent);
-}
-.tone-3 {
-  color: #9874ec;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-}
-.tone-0 {
-  color: #da8b31;
-  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 .titles {
   flex: 1;
@@ -1089,12 +1062,6 @@ async function applyAction() {
   }
 }
 @container (max-width:270px) {
-  .mark {
-    width: 36px;
-    height: 36px;
-    margin-right: 4px;
-    border-radius: 11px;
-  }
   .name {
     gap: 4px;
   }

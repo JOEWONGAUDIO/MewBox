@@ -10,7 +10,7 @@ remove_empty_dir() (
 clear_records() {
     local dir=$1 file
     [[ -d "$dir" && ! -L "$dir" ]] || return 0
-    rm -f -- "$dir"/{admin.json,config.json,consent.json,admin-password.txt,proxy-password.txt} \
+    rm -f -- "$dir"/{admin.json,config.json,consent.json,updates.json,admin-password.txt,proxy-password.txt} \
         "$dir"/{.fnos-installed,.dsm-installed,verification.json,last-good.json}
     for file in "$dir"/.init-admin-* "$dir"/.pending-*; do
         [[ ${file##*/} =~ ^\.(init-admin|pending)-[0-9]+$ ]] || continue

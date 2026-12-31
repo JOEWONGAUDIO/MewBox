@@ -119,7 +119,7 @@ export async function checkProxyAuth(p, base, engine) {
   await p.waitForSelector('#proxy-auth-change')
   assert.match(await terminal.innerText(), /--proxy-user nas/)
   assert.equal(await p.locator('.auth-details code').innerText(), 'nas')
-  if (process.env.SCREENSHOTS && engine === 'Mihomo') {
+  if (process.env.SCREENSHOTS && engine === 'Concord') {
     await toggle.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await p.screenshot({ path: join(process.env.SCREENSHOTS, 'proxy-auth.png') })
   }

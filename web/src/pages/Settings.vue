@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import icon from '../brand.png'
-import { t } from '../i18n'
+import { t, locale } from '../i18n'
 import LanguageSelect from '../components/LanguageSelect.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
@@ -14,6 +14,7 @@ import {
   Network,
   Palette,
   Power,
+  RefreshCw,
   ShieldCheck,
   Sun,
 } from 'lucide-vue-next'
@@ -21,9 +22,43 @@ import Modal from '../components/Modal.vue'
 import LogoutButton from '../components/LogoutButton.vue'
 import DeviceAccess from '../components/DeviceAccess.vue'
 import { isNative, platform } from '../platform'
-import { action, changePassword, checking, copyProxyAddress, lastError, proxyAddress, state } from '../store'
+import {
+  action,
+  changePassword,
+  checking,
+  copyProxyAddress,
+  lastError,
+  proxyAddress,
+  state,
+  updateAction,
+  updateReleases,
+  type UpdateFrequency,
+} from '../store'
 
 const projectURL = 'https://github.com/JOEWONGAUDIO/MewBox'
+const checkingVersion = computed(() => updateAction.value === 'check' || state.updates?.checking)
+const updateStatus = computed(() => {
+  const info = state.updates
+  if (checkingVersion.value) return t('正在检查更新…')
+  if (!info?.attemptedAt) return t('仅检查 GitHub 正式版，不会自动安装。')
+  if (info.attemptedAt > info.checkedAt) return t('无法连接 GitHub 或读取版本信息，请稍后重试。')
+  if (!info.available) return t('已是最新版本')
+  return info.latest === info.ignored
+    ? t('已忽略 v{version}', { version: info.latest })
+    : t('新版本 v{version} 可用', { version: info.latest })
+})
+const lastChecked = computed(() => {
+  const checked = state.updates?.checkedAt
+  if (!checked) return ''
+  const time = new Date(checked).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
+  return t('上次检查 {time}', { time })
+})
+async function changeFrequency(event: Event) {
+  const select = event.target as HTMLSelectElement
+  const frequency = select.value as UpdateFrequency
+  await updateReleases({ action: 'frequency', frequency })
+  if (state.updates) select.value = state.updates.frequency
+}
 const themes = [
   { value: 'light', label: '浅色', icon: Sun, tones: ['light'] },
   { value: 'dark', label: '深色', icon: Moon, tones: ['dark'] },
@@ -413,21 +448,20 @@ onBeforeUnmount(() => {
       </section>
       <DeviceAccess @edit-address="editAddress" />
       <section class="card panel about" aria-labelledby="about-title">
-        <div class="row about-brand">
-          <img :src="icon" width="48" height="48" alt="" />
-          <div>
-            <div class="row about-heading">
-              <h2 id="about-title" class="card-title">{{ t('关于 MewBox') }}</h2>
-              <span class="pill">v{{ state.appVersion }}</span>
+        <div class="split about-header">
+          <div class="row about-brand">
+            <img :src="icon" width="48" height="48" alt="" />
+            <div>
+              <div class="row about-heading">
+                <h2 id="about-title" class="card-title">{{ t('关于 MewBox') }}</h2>
+                <span class="pill">v{{ state.appVersion }}</span>
+              </div>
+              <p>
+                {{ t('开发者') }}
+                <strong>JoeWongAudio</strong>
+              </p>
             </div>
-            <p>
-              {{ t('开发者') }}
-              <strong>JoeWongAudio</strong>
-            </p>
           </div>
-        </div>
-        <div class="foot">
-          <p>{{ t('前往 GitHub Releases 查看更新说明并下载最新版本。') }}</p>
           <div class="actions">
             <a class="btn" :href="projectURL" target="_blank" rel="noopener noreferrer">
               <Github :size="16" aria-hidden="true" />
@@ -437,6 +471,47 @@ onBeforeUnmount(() => {
               {{ t('查看更新') }}
               <ArrowUpRight :size="16" aria-hidden="true" />
             </a>
+          </div>
+        </div>
+        <div class="foot update-row" v-if="state.updates">
+          <div class="update-info">
+            <label for="update-frequency">{{ t('自动检查更新') }}</label>
+            <p aria-live="polite">
+              <span
+                :class="{
+                  available:
+                    state.updates.available &&
+                    state.updates.ignored !== state.updates.latest &&
+                    state.updates.checkedAt === state.updates.attemptedAt,
+                }"
+              >
+                {{ updateStatus }}
+              </span>
+              <span v-if="lastChecked && !checkingVersion">· {{ lastChecked }}</span>
+            </p>
+          </div>
+          <div class="actions">
+            <select
+              id="update-frequency"
+              name="update-frequency"
+              class="field"
+              :value="state.updates.frequency"
+              :disabled="!!updateAction || !state.online"
+              @change="changeFrequency"
+            >
+              <option value="daily">{{ t('每天') }}</option>
+              <option value="weekly">{{ t('每周') }}</option>
+              <option value="monthly">{{ t('每月') }}</option>
+              <option value="never">{{ t('永不检查') }}</option>
+            </select>
+            <button
+              class="btn primary"
+              :disabled="!!updateAction || checkingVersion || !state.online"
+              @click="updateReleases({ action: 'check' })"
+            >
+              <RefreshCw :size="15" :class="{ rotating: checkingVersion }" aria-hidden="true" />
+              {{ t('立即检查') }}
+            </button>
           </div>
         </div>
       </section>
@@ -599,6 +674,9 @@ h2 svg {
 .about {
   gap: 16px;
 }
+.about-header {
+  flex-wrap: wrap;
+}
 .about-brand {
   gap: 13px;
 }
@@ -619,8 +697,34 @@ h2 svg {
 .about .actions {
   gap: 8px;
 }
-.about .btn:first-child {
+.about-header .btn:first-child {
   color: var(--text);
+}
+.update-row label {
+  font-weight: 550;
+}
+.update-info {
+  flex: 1 1 265px;
+}
+.about .update-info p {
+  margin-top: 3px;
+}
+.update-row .available {
+  color: var(--blue);
+  font-weight: 550;
+}
+.update-row select {
+  min-width: 116px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rotating {
+    animation: rotate-check 1.2s linear infinite;
+  }
+}
+@keyframes rotate-check {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .startup p + p {
   margin-top: 2px;
@@ -913,6 +1017,10 @@ code {
   }
   .about .actions {
     width: 100%;
+  }
+  .about .actions select {
+    min-width: 0;
+    flex: 1 1 90px;
   }
   .about .actions .btn {
     flex-grow: 1;

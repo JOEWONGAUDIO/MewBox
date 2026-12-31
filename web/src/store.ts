@@ -122,8 +122,19 @@ export const remaining = (s: Subscription) =>
   Math.max(0, Math.ceil((Date.parse(s.expire + 'T23:59:59') - now.value) / 86400000))
 
 type Peer = DelayResult & { name: string; protocol: string; favorite: boolean; selected: boolean }
+export type UpdateFrequency = 'daily' | 'weekly' | 'monthly' | 'never'
+type Updates = {
+  frequency: UpdateFrequency
+  latest: string
+  ignored: string
+  checkedAt: number
+  attemptedAt: number
+  available: boolean
+  checking: boolean
+}
 type Snapshot = {
   appVersion?: string
+  updates?: Updates
   revision: number
   engine: 'mihomo' | 'concord'
   running: boolean
@@ -168,8 +179,9 @@ try {
 }
 const empty = () => ({
   appVersion: bundledVersion,
+  updates: undefined as Updates | undefined,
   revision: 0,
-  engine: 'Mihomo' as Engine,
+  engine: 'Concord' as Engine,
   mode: 'rule' as Mode,
   running: false,
   autoStart: false,
@@ -290,10 +302,46 @@ function country(name: string) {
   }
   return Object.keys(locations).find((k) => locations[k].test(name)) ?? ''
 }
+type UpdateCommand =
+  | { action: 'check' }
+  | { action: 'frequency'; frequency: UpdateFrequency }
+  | { action: 'ignore'; version: string }
+export const updateAction = ref<UpdateCommand['action'] | ''>('')
+export const manualRelease = ref('')
+// A state poll that started before a preference was saved may arrive after it.
+let updateGeneration = 0
+export async function updateReleases(command: UpdateCommand) {
+  if (!authenticated.value || updateAction.value) return false
+  const session = generation
+  updateAction.value = command.action
+  try {
+    const result = await request<Updates>('updates', command, AbortSignal.timeout(20000))
+    if (session !== generation) return false
+    state.updates = result
+    if (command.action === 'check') {
+      if (result.attemptedAt > result.checkedAt)
+        toast(t('无法连接 GitHub 或读取版本信息，请稍后重试。'), true)
+      else if (result.available) manualRelease.value = result.latest
+      else toast(t('已是最新版本'))
+    }
+    return true
+  } catch (error) {
+    if (session === generation) toast(serverText(explain(error)), true)
+    return false
+  } finally {
+    if (session === generation) {
+      updateGeneration++
+      updateAction.value = ''
+    }
+  }
+}
+
 let generation = 0,
   latest = 0
 function signedOut() {
   generation++
+  manualRelease.value = ''
+  updateAction.value = ''
   authenticated.value = false
   consentRequired.value = false
   Object.assign(state, empty())
@@ -333,9 +381,10 @@ async function request<T>(path: string, body?: object, signal?: AbortSignal): Pr
 function explain(e: unknown) {
   return e instanceof PanelError ? e.message : '未能连接管理服务，请检查 NAS 和网络'
 }
-function sync(data: Snapshot) {
+function sync(data: Snapshot, updateEpoch: number) {
   if (data.revision < state.revision) return
-  const { appVersion, nodes: peers, engine, host, nativePort = 0, ...next } = data
+  const { appVersion, updates, nodes: peers, engine, host, nativePort = 0, ...next } = data
+  if (updateEpoch === updateGeneration && !updateAction.value) state.updates = updates
   if (data.logs[0] && data.logs[0].id > latest && data.logs[0].level !== 'info') unread.value = true
   latest = data.logs[0]?.id || 0
   Object.assign(state, next, {
@@ -345,7 +394,7 @@ function sync(data: Snapshot) {
     host: host || location.hostname,
     nativePort,
     port: nativePort || next.port,
-    engine: engine === 'concord' ? 'Concord' : 'Mihomo',
+    engine: engine === 'mihomo' ? 'Mihomo' : 'Concord',
     selected: peers.findIndex((n) => n.selected) + 1,
     favorites: peers.flatMap((n, i) => (n.favorite ? [i + 1] : [])),
   })
@@ -377,8 +426,9 @@ async function enterPanel(access: Access) {
 }
 async function refresh() {
   const epoch = generation
+  const updateEpoch = updateGeneration
   const data = await request<Snapshot>('state')
-  if (epoch === generation) sync(data)
+  if (epoch === generation) sync(data, updateEpoch)
 }
 async function poll() {
   const epoch = generation
@@ -488,9 +538,10 @@ export async function action(name: string, args: object = {}) {
   if (state.busy || !authenticated.value) return false
   state.busy = true
   rawError.value = ''
+  const updateEpoch = updateGeneration
   try {
     const data = await request<Snapshot>('action', { action: name, revision: state.revision, ...args })
-    sync(data)
+    sync(data, updateEpoch)
     toast(name === 'logs.clear' ? t('已清空日志') : serverText(data.logs[0]?.text ?? '操作成功'))
     return true
   } catch (e) {

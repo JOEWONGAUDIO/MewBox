@@ -5,7 +5,7 @@
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 <p align="center"><strong>Run a proxy on your NAS. Switch routes for your devices from one dashboard.</strong></p>
 <p align="center">
-  <a href="https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.3">Download 0.1.3</a> ·
+  <a href="https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.4">Download 0.1.4</a> ·
   <a href="#docker">Docker</a> ·
   <a href="#native-fnos-app">fnOS</a> ·
   <a href="#synology-dsm">Synology DSM</a> ·
@@ -13,11 +13,28 @@
   <a href="LICENSE">GPL-3.0</a>
 </p>
 
-MewBox is a self-hosted web dashboard for **Mihomo** and **Concord**. Import your subscription, test latency, and choose a proxy server in your browser. Point your phone, computer, or app at the HTTP or SOCKS5 proxy on your NAS. When you switch servers in MewBox, new connections from those devices follow your selection.
+MewBox is a self-hosted web dashboard for **Concord** and **Mihomo**. Import your subscription, test latency, and choose a proxy server in your browser. Point your phone, computer, or app at the HTTP or SOCKS5 proxy on your NAS. When you switch servers in MewBox, new connections from those devices follow your selection.
 
 **Only devices and apps you configure use the proxy.** MewBox leaves the NAS routing table and DNS settings unchanged. You supply your own subscription or proxy servers.
 
 ![MewBox dashboard showing the selected proxy, LAN address, public IP, active core, and traffic](docs/screenshots/en/dashboard.png)
+
+## New in 0.1.4
+
+- **Check for updates.** Your NAS checks GitHub for stable MewBox releases once a week by default. Under **Settings → About MewBox**, choose Daily, Weekly, Monthly, or Never. **Check now** works with any schedule. When a release is available, you can download it, skip that version, or ask for a reminder. You decide when to install it.
+- **Recognize subscriptions at a glance.** MewBox pairs 16 cat poses with 16 gradient backgrounds. Your browser remembers the combination for each subscription, even after a rename or reload. A different browser may show a different cat.
+- **Start with Concord.** New installations use Concord by default. The core selector lists Concord first and Mihomo second. Upgrading preserves your current selection.
+
+![Six subscription cards with different cat avatars, usage, and expiration dates](docs/screenshots/en/subscriptions.png)
+
+<details>
+<summary>Update settings and privacy</summary>
+
+The NAS checks GitHub over HTTPS, even when the dashboard is closed. GitHub sees the public IP used for the request. The check sends no subscriptions, credentials, or installed version. The schedule and skipped release are shared across devices. Choosing **Never** turns off scheduled checks. Checking for updates leaves the proxy running.
+
+![About MewBox showing the installed version, update schedule, and Check now button](docs/screenshots/en/settings.png)
+
+</details>
 
 ## Features
 
@@ -42,18 +59,18 @@ MewBox is a self-hosted web dashboard for **Mihomo** and **Concord**. Import you
 
 </details>
 
-## Download 0.1.3
+## Download 0.1.4
 
-Version 0.1.3 fixes a dashboard issue that could show zero memory usage for a running proxy core. To check the installed version, open **Settings → About MewBox**. Select **View releases** to see release notes and downloads on GitHub.
+Read the [release notes](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.4) or compare [changes since 0.1.3](https://github.com/JOEWONGAUDIO/MewBox/compare/0.1.3...0.1.4).
 
 Choose one file for your processor and deployment method. Each package includes the dashboard and both proxy cores. **The fnOS FPKs and Synology SPKs are unsigned test builds.** Verify the SHA-256 checksum before installing.
 
 | NAS processor | Docker image | fnOS app | Synology DSM package |
 | --- | --- | --- | --- |
-| 64-bit Intel or AMD | [AMD64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-amd64.tar) | [AMD64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-amd64-debug.fpk) | [x86_64 .spk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-0001-x86_64.spk) |
-| 64-bit ARM | [ARM64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-arm64.tar) | [ARM64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-arm64-debug.fpk) | [armv8 .spk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-0001-armv8.spk) |
+| 64-bit Intel or AMD | [AMD64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.4/MewBox-0.1.4-amd64.tar) | [AMD64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.4/MewBox-0.1.4-amd64-debug.fpk) | [x86_64 .spk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.4/MewBox-0.1.4-0001-x86_64.spk) |
+| 64-bit ARM | [ARM64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.4/MewBox-0.1.4-arm64.tar) | [ARM64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.4/MewBox-0.1.4-arm64-debug.fpk) | [armv8 .spk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.4/MewBox-0.1.4-0001-armv8.spk) |
 
-[All release files](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.3) · [SHA-256 checksums](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/SHA256SUMS)
+[All release files](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.4) · [SHA-256 checksums](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.4/SHA256SUMS)
 
 **Upgrading?** Stop MewBox and back up your data outside the app directory. On fnOS and DSM, **upgrade in place** to keep your settings and password. [Uninstalling or reinstalling deletes app data](#uninstalling-the-native-apps). For Docker, reuse your existing `/data` mount. If an older VMess WebSocket import is missing its path or Host header, refresh the subscription or reimport the original file or links.
 
@@ -70,13 +87,13 @@ Import the downloaded `.tar` in your NAS Docker manager and create a container f
 | `7890/tcp` | `7890/tcp` | HTTP, HTTPS CONNECT, and SOCKS5 |
 | Dedicated data directory | `/data` | Settings, subscriptions, rules, and credentials |
 
-For Docker Compose, save [compose.yaml](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/compose.yaml) alongside the downloaded image. Run these commands as a regular user with Docker access. On ARM64, set `ARCH=arm64` on the first line.
+For Docker Compose, save [compose.yaml](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.4/compose.yaml) alongside the downloaded image. Run these commands as a regular user with Docker access. On ARM64, set `ARCH=arm64` on the first line.
 
 ```sh
 ARCH=amd64
-docker load -i "MewBox-0.1.3-${ARCH}.tar"
+docker load -i "MewBox-0.1.4-${ARCH}.tar"
 mkdir -p data
-IMAGE_TAG="0.1.3-${ARCH}" APP_UID="$(id -u)" APP_GID="$(id -g)" \
+IMAGE_TAG="0.1.4-${ARCH}" APP_UID="$(id -u)" APP_GID="$(id -g)" \
   docker compose up -d --no-build --pull never
 ```
 
@@ -94,7 +111,7 @@ The FPK requires **fnOS 1.2.1200 or later**. These debug builds still need valid
 
 ### Synology DSM
 
-The native package requires **DSM 7.0-41890 or later** and appears as version `0.1.3-0001`. It runs without Docker. This release uses fixed TCP ports `9090` for the dashboard and `7890` for the proxy. If a container already uses either port, change its host port mapping first.
+The native package requires **DSM 7.0-41890 or later** and appears as version `0.1.4-0001`. It runs without Docker. This release uses fixed TCP ports `9090` for the dashboard and `7890` for the proxy. If a container already uses either port, change its host port mapping first.
 
 1. Check your model in [Synology’s architecture table](https://help.synology.com/developer-guide/appendix/platarchs.html). Download the `x86_64` SPK for 64-bit Intel or AMD models or the `armv8` SPK for 64-bit ARM models. Both require a 64-bit NAS.
 2. As a DSM administrator, open **Package Center → Manual Install**, select the `.spk`, and check the package name **MewBox** and developer `JoeWongAudio`.
@@ -105,7 +122,7 @@ Before upgrading, stop MewBox in Package Center and back up `/var/packages/MewBo
 
 ### Uninstalling the native apps
 
-**Uninstalling 0.1.3 permanently deletes MewBox subscriptions, credentials, settings, logs, and automatic backups from earlier test builds.** Save any manual backups outside the app directory. To remove a 0.1.2 installation completely, upgrade it to 0.1.3 first, then uninstall. If you already removed 0.1.2, installing 0.1.3 clears leftover MewBox records and starts with an empty configuration and the new password.
+**Uninstalling version 0.1.3 or later permanently deletes MewBox subscriptions, credentials, settings, logs, and automatic backups from earlier test builds.** Save any manual backups outside the app directory. To remove a 0.1.2 installation completely, upgrade it to 0.1.4 first, then uninstall. If you already removed 0.1.2, installing 0.1.4 clears leftover MewBox records and starts with an empty configuration and the new password.
 
 ## Connect a device
 

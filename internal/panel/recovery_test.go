@@ -146,7 +146,7 @@ func TestRecoveryCrashLoopAndStableWindow(t *testing.T) {
 			if i == 1 {
 				// A different PID interrupts the stable window, but a reload
 				// is not an explicit user request to reset the retry budget.
-				commitAction(t, s, command{Action: "engine", Engine: kernel.Concord})
+				commitAction(t, s, command{Action: "engine", Engine: kernel.Mihomo})
 				time.Sleep(2 * time.Second)
 				s.sample(ctx)
 			}

@@ -177,8 +177,8 @@ func TestServiceSwitchRestoreAndStop(t *testing.T) {
 		t.Fatal("started without a subscription")
 	}
 	startService(t, s)
-	if r.plan.Selected != "A" || r.plan.Engine != kernel.Mihomo {
-		t.Fatal("bad initial plan")
+	if r.plan.Selected != "A" || r.plan.Engine != kernel.Concord {
+		t.Fatal("the first activation should use Concord and the first node")
 	}
 	firstPID := r.pid
 	stale := s.cfg.Revision
@@ -199,9 +199,9 @@ func TestServiceSwitchRestoreAndStop(t *testing.T) {
 		t.Fatal("active profile switch not applied")
 	}
 	commitAction(t, s, command{Action: "sub.use", ID: 1})
-	commitAction(t, s, command{Action: "engine", Engine: kernel.Concord})
+	commitAction(t, s, command{Action: "engine", Engine: kernel.Mihomo})
 	commitAction(t, s, command{Action: "mode", Mode: "global"})
-	if r.plan.Selected != "B" || r.plan.Engine != kernel.Concord || r.plan.Mode != "global" {
+	if r.plan.Selected != "B" || r.plan.Engine != kernel.Mihomo || r.plan.Mode != "global" {
 		t.Fatal("kernel or mode switch lost selection")
 	}
 
@@ -210,8 +210,8 @@ func TestServiceSwitchRestoreAndStop(t *testing.T) {
 	r.Close()
 	restored, second := serviceFixture(t, dir)
 	restored.Restore(ctx)
-	if restored.cfg.Revision != rev || second.pid == 0 || second.plan.Engine != kernel.Concord || second.plan.Selected != "B" || second.plan.Mode != "global" {
-		t.Fatal("restart lost the last committed configuration")
+	if restored.cfg.Revision != rev || second.pid == 0 || second.plan.Engine != kernel.Mihomo || second.plan.Selected != "B" || second.plan.Mode != "global" {
+		t.Fatal("restart lost the saved Mihomo selection or route")
 	}
 	if second.plan.Nodes[0]["port"] != 9443 || !slices.Equal(restored.cfg.find(1).Favorites, []string{"B"}) {
 		t.Fatal("restart lost integer port or favorites")
@@ -250,12 +250,12 @@ func TestServiceFailureIsolation(t *testing.T) {
 	r.selectErr = errors.New("private-controller-error")
 	attempted(command{Action: "select", Name: "B"})
 	r.activateErr = &kernel.RollbackError{Cause: errors.New("private-controller-error")}
-	attempted(command{Action: "engine", Engine: kernel.Concord})
+	attempted(command{Action: "engine", Engine: kernel.Mihomo})
 	s.fetch = func(context.Context, string) (subscription.Result, error) {
 		return subscription.Result{}, errors.New("download unavailable")
 	}
 	attempted(command{Action: "sub.update", ID: 1})
-	if r.pid != pid || r.plan.Selected != "A" || r.plan.Engine != kernel.Mihomo {
+	if r.pid != pid || r.plan.Selected != "A" || r.plan.Engine != kernel.Concord {
 		t.Fatal("failure displaced the working route")
 	}
 

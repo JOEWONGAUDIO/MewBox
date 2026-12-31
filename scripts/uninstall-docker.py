@@ -53,6 +53,17 @@ def deployment():
     return path, bool(ids)
 
 
+def update_record(doc):
+    # Match the private release cache, including its canonical version strings.
+    version = r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}"
+    return (set(doc) == {"frequency", "ignored", "latest", "checkedAt", "attemptedAt"}
+            and doc["frequency"] in ("daily", "weekly", "monthly", "never")
+            and type(doc["checkedAt"]) is int and type(doc["attemptedAt"]) is int
+            and 0 <= doc["checkedAt"] <= doc["attemptedAt"]
+            and all(isinstance(v, str) and len(v) <= 64 and (not v or re.fullmatch(version, v))
+                    for v in (doc["ignored"], doc["latest"])))
+
+
 def inventory(fd, attached):
     # Older releases use text passwords. Never treat a generic filename as
     # evidence of a MewBox installation after the container has been removed.
@@ -60,7 +71,7 @@ def inventory(fd, attached):
     recognized = False
     for name in os.listdir(fd):
         temporary = re.fullmatch(r"\.(?:init-admin|pending)-[0-9]+", name)
-        if not temporary and name not in {"admin.json", "config.json", "consent.json",
+        if not temporary and name not in {"admin.json", "config.json", "consent.json", "updates.json",
                                            "verification.json", "admin-password.txt", "proxy-password.txt"}:
             continue
         meta = os.stat(name, dir_fd=fd, follow_symlinks=False)
@@ -82,6 +93,7 @@ def inventory(fd, attached):
                 "config.json": doc.get("Engine") in ("mihomo", "concord")
                                and {"Profiles", "Active", "Mode", "Rules"} <= doc.keys(),
                 "consent.json": doc == {"version": 1},
+                "updates.json": update_record(doc),
                 "verification.json": set(doc) == {"origin", "started", "platform", "steps", "passed"},
             }
             require(any(known.values()) if temporary else known[name], "Unrecognized data. No files removed.")

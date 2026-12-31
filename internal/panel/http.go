@@ -135,6 +135,11 @@ func (s *Panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, 200, s.view())
+	case "/api/updates":
+		var q updateRequest
+		if read(&q) {
+			s.updates.serve(w, r, q)
+		}
 	case "/api/egress":
 		var q egressRequest
 		if read(&q) {

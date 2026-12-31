@@ -45,6 +45,7 @@ import icon from './brand.png'
 import Modal from './components/Modal.vue'
 import Login from './components/Login.vue'
 import LogoutButton from './components/LogoutButton.vue'
+import UpdateNotice from './components/UpdateNotice.vue'
 import Consent from './components/Consent.vue'
 import Dashboard from './pages/Dashboard.vue'
 import Nodes from './pages/Nodes.vue'
@@ -216,6 +217,7 @@ function openInbox() {
         {{ t('更多') }}
       </button>
     </div>
+    <UpdateNotice />
     <Transition name="toast">
       <div v-if="message" class="toast" role="status">
         <CircleAlert v-if="toastFailed" class="toast-error" :size="17" />
