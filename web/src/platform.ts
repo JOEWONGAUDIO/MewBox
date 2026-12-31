@@ -3,7 +3,7 @@ import { target } from './target'
 import { version } from '../package.json'
 
 export const appName = 'MewBox'
-export const appVersion = 'v' + version
+export const bundledVersion = version
 const synology = target === 'synology'
 export const isNative = target !== 'docker'
 export const edition = synology ? 'DSM' : isNative ? 'fnOS' : 'Docker'

@@ -62,10 +62,11 @@ func (l *Live) Snapshot(ctx context.Context) (Metrics, error) {
 	if err := p.requestWith(ctx, client, "GET", "/connections", nil, &raw, 16<<20); err != nil {
 		return Metrics{}, errors.New("无法获取内核连接和流量")
 	}
+	memory := p.memoryBytes(raw.Memory)
 	if l.current() != p {
 		return Metrics{}, errChanged
 	}
-	m := Metrics{Download: raw.DownloadTotal, Upload: raw.UploadTotal, Memory: raw.Memory, Connections: make([]Connection, 0, len(raw.Connections))}
+	m := Metrics{Download: raw.DownloadTotal, Upload: raw.UploadTotal, Memory: memory, Connections: make([]Connection, 0, len(raw.Connections))}
 	for _, item := range raw.Connections {
 		host := item.Metadata.Host
 		if host == "" {

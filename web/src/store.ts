@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { t, locale, serverText } from './i18n'
-import { isNative, platform } from './platform'
+import { bundledVersion, isNative, platform } from './platform'
 
 export type Page = 'home' | 'nodes' | 'subs' | 'connections' | 'rules' | 'cores' | 'logs' | 'settings'
 export type Engine = 'Mihomo' | 'Concord'
@@ -123,6 +123,7 @@ export const remaining = (s: Subscription) =>
 
 type Peer = DelayResult & { name: string; protocol: string; favorite: boolean; selected: boolean }
 type Snapshot = {
+  appVersion?: string
   revision: number
   engine: 'mihomo' | 'concord'
   running: boolean
@@ -157,7 +158,7 @@ type Snapshot = {
 }
 const uiKey = platform.preferences
 type Theme = 'dark' | 'light' | 'system'
-const prefs = { theme: 'light' as Theme, refresh: 2 }
+const prefs = { theme: 'system' as Theme, refresh: 2 }
 try {
   const saved = JSON.parse(localStorage.getItem(uiKey) ?? '{}')
   if (['dark', 'light', 'system'].includes(saved.theme)) prefs.theme = saved.theme
@@ -166,6 +167,7 @@ try {
   /* Browser storage is optional. */
 }
 const empty = () => ({
+  appVersion: bundledVersion,
   revision: 0,
   engine: 'Mihomo' as Engine,
   mode: 'rule' as Mode,
@@ -333,10 +335,12 @@ function explain(e: unknown) {
 }
 function sync(data: Snapshot) {
   if (data.revision < state.revision) return
-  const { nodes: peers, engine, host, nativePort = 0, ...next } = data
+  const { appVersion, nodes: peers, engine, host, nativePort = 0, ...next } = data
   if (data.logs[0] && data.logs[0].id > latest && data.logs[0].level !== 'info') unread.value = true
   latest = data.logs[0]?.id || 0
   Object.assign(state, next, {
+    // An open tab can outlive an upgrade. Older servers omit this field.
+    appVersion: appVersion || bundledVersion,
     online: true,
     host: host || location.hostname,
     nativePort,

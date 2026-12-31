@@ -17,6 +17,7 @@ import (
 
 	"mewbox/internal/kernel"
 	"mewbox/internal/subscription"
+	"mewbox/web"
 )
 
 type runtime interface {
@@ -363,7 +364,8 @@ func (s *Panel) view() map[string]any {
 	copy(logs, s.events)
 	slices.Reverse(logs)
 	return map[string]any{"revision": c.Revision, "engine": c.Engine, "running": s.pid != 0, "wanted": c.Running, "mode": c.Mode, "since": s.since,
-		"subId": c.Active, "subs": subs, "nodes": nodes, "rules": c.Rules, "host": c.Host, "port": c.Port, "logs": logs,
+		"appVersion": web.Version,
+		"subId":      c.Active, "subs": subs, "nodes": nodes, "rules": c.Rules, "host": c.Host, "port": c.Port, "logs": logs,
 		"autoStart": c.AutoStart, "nativePort": s.nativePort, "delayTimeout": c.DelayTimeout,
 		"proxyAuth": c.ProxyAuth, "hasProxyPassword": c.ProxyPassword != "",
 		"lastCheck": s.lastCheck, "lastProtocol": s.lastProtocol, "lastClient": s.lastClient,

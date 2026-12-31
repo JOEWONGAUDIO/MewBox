@@ -15,7 +15,6 @@ import {
   Sun,
   Menu,
   X,
-  Activity,
   Check,
   CircleAlert,
   Server,
@@ -31,7 +30,6 @@ import {
   isDark,
   authenticated,
   consentRequired,
-  logout,
   message,
   toastFailed,
   pages,
@@ -42,10 +40,11 @@ import {
   remaining,
   type Page,
 } from './store'
-import { appName, appVersion } from './platform'
+import { appName } from './platform'
 import icon from './brand.png'
 import Modal from './components/Modal.vue'
 import Login from './components/Login.vue'
+import LogoutButton from './components/LogoutButton.vue'
 import Consent from './components/Consent.vue'
 import Dashboard from './pages/Dashboard.vue'
 import Nodes from './pages/Nodes.vue'
@@ -81,7 +80,6 @@ const groups: Page[][] = [
 ]
 const drawer = ref(false),
   mini = ref(false),
-  demo = ref(false),
   inbox = ref(false)
 function go(p: Page) {
   navigate(p)
@@ -104,14 +102,9 @@ watch(
     scrollTo(0, 0)
     drawer.value = false
     inbox.value = false
-    demo.value = false
   },
   { immediate: true }
 )
-function openSettings() {
-  demo.value = false
-  go('settings')
-}
 function openInbox() {
   inbox.value = true
   unread.value = false
@@ -159,7 +152,7 @@ function openInbox() {
           <ChevronRight :size="15" />
         </button>
         <div class="foot-row">
-          <small>{{ appName }} · {{ appVersion }}</small>
+          <small>{{ appName }} · v{{ state.appVersion }}</small>
           <button class="icon-btn" :aria-label="mini ? t('展开侧栏') : t('收起侧栏')" @click="mini = !mini">
             <component :is="mini ? PanelLeftOpen : PanelLeftClose" :size="17" />
           </button>
@@ -175,18 +168,7 @@ function openInbox() {
           <h1>{{ pages[page] }}</h1>
         </div>
         <div class="top-actions">
-          <button class="demo" @click="demo = true">
-            <Activity :size="15" />
-            {{
-              state.busy
-                ? t('处理中…')
-                : !state.online
-                  ? t('已离线')
-                  : state.stale
-                    ? t('采样异常')
-                    : t('已连接')
-            }}
-          </button>
+          <LogoutButton compact />
           <div class="divider" />
           <button
             class="icon-btn"
@@ -241,23 +223,6 @@ function openInbox() {
         {{ message }}
       </div>
     </Transition>
-    <Modal v-if="demo" :title="t('管理服务')" @close="demo = false">
-      <p>
-        {{ state.online ? t('已连接到 NAS。') : t('未能连接到 NAS。') }}
-        {{ t('管理操作会影响使用这台 NAS 的所有设备。') }}
-      </p>
-      <p class="muted" style="margin-top: 10px">
-        {{
-          state.proxyAuth
-            ? t('HTTP 和 SOCKS5 代理需要认证。请在系统设置中查看接入说明。')
-            : t('HTTP 和 SOCKS5 代理无需认证。请在系统设置中查看接入地址和端口。')
-        }}
-      </p>
-      <template #footer>
-        <button class="btn" @click="logout">{{ t('退出登录') }}</button>
-        <button class="btn primary" @click="openSettings">{{ pages.settings }}</button>
-      </template>
-    </Modal>
     <Modal v-if="inbox" :title="t('通知中心')" @close="inbox = false">
       <button class="notice" @click="go('subs')">
         <FolderClosed :size="20" />
@@ -327,7 +292,6 @@ function openInbox() {
 .top-actions,
 .nas,
 .foot-row,
-.demo,
 .notice {
   display: flex;
   align-items: center;
@@ -472,16 +436,6 @@ h1 {
 .top-actions .icon-btn:hover {
   background: var(--panel);
   color: var(--blue);
-}
-.demo {
-  font-size: 12px;
-  background: var(--panel);
-  color: var(--muted);
-  border: 1px solid var(--line);
-  padding: 6px 12px;
-  gap: 6px;
-  border-radius: 24px;
-  font-weight: 500;
 }
 .divider {
   height: 18px;
@@ -681,14 +635,6 @@ h1 {
   .divider {
     display: none;
   }
-  .demo {
-    font-size: 11px;
-    padding: 5px 8px;
-    margin-right: 5px;
-  }
-  .demo svg {
-    display: none;
-  }
 }
 @media (max-width: 378px) {
   h1 {
@@ -696,10 +642,6 @@ h1 {
   }
   .top-actions .icon-btn {
     width: 32px;
-  }
-  .demo {
-    margin-right: 0;
-    padding-inline: 6px;
   }
 }
 </style>

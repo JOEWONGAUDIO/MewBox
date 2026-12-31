@@ -96,12 +96,6 @@ export default {
     '実行後、案内に従ってプロキシパスワードを入力してください。コマンドにパスワードは含まれません。',
     '실행 후 메시지에 따라 프록시 비밀번호를 입력하세요. 명령어에 비밀번호는 포함되지 않습니다.',
   ],
-  'HTTP 和 SOCKS5 代理需要认证。请在系统设置中查看接入说明。': [
-    'HTTP and SOCKS5 require authentication. See Settings for connection instructions.',
-    'HTTP 和 SOCKS5 代理需要驗證。請在系統設定中查看連線說明。',
-    'HTTP と SOCKS5 には認証が必要です。接続方法は設定で確認できます。',
-    'HTTP 및 SOCKS5 프록시 인증이 필요합니다. 연결 방법은 시스템 설정에서 확인하세요.',
-  ],
   需认证: ['Auth', '需驗證', '認証', '인증'],
   '代理地址（需认证）': [
     'Proxy address (authentication required)',

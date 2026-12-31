@@ -53,6 +53,9 @@ def inspect(path, arch, signed):
         for script in ["main"] + [f"{action}_{step}" for action in ("install","config","upgrade","uninstall")
                                   for step in ("init","callback")]:
             require(meta["cmd/" + script].mode & 0o111, script)
+        notice = json.loads(read(outer, meta["wizard/uninstall"]))[0]["items"][0]
+        require(notice["type"] == "tips" and notice["helpText"], "uninstall notice")
+        require(b"purge_native()" in read(outer, meta["cmd/uninstall_callback"]), "uninstall cleanup")
         for name in ("install", "config"):
             items = json.loads(read(outer, meta["wizard/" + name]))[0]["items"]
             fields = {item["field"]: item for item in items if "field" in item}

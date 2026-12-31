@@ -45,10 +45,11 @@ def inspect(path, arch):
     scripts = {"scripts/" + name for name in ("preinst", "postinst", "preupgrade", "postupgrade",
                                               "preuninst", "postuninst", "start-stop-status")}
     wizards = {"WIZARD_UIFILES/install_uifile" + suffix for suffix in ("", "_chs", "_cht", "_krn", "_jpn")}
+    notices = {name.replace("/install_", "/uninstall_") for name in wizards}
     icons = {64: "PACKAGE_ICON.PNG", 256: "PACKAGE_ICON_256.PNG"}
     with tarfile.open(path, mode="r:") as outer:
         expected = {"INFO", "package.tgz", "conf/privilege", "conf/resource"} | set(icons.values())
-        files = inspect_files(outer, expected | scripts | wizards)
+        files = inspect_files(outer, expected | scripts | wizards | notices)
         info = {}
         for line in outer.extractfile("INFO").read().decode().splitlines():
             match = re.fullmatch(r'([A-Za-z_0-9]+)="([^"]*)"', line)
@@ -68,6 +69,11 @@ def inspect(path, arch):
             field = item["subitems"][0]
             require(item["type"] == "password" and field["key"] == "wizard_admin_password"
                     and field["validator"]["allowBlank"] is False and "defaultValue" not in field, name)
+        for name in notices:
+            item = json.load(outer.extractfile(name))[0]["items"][0]
+            require(item["type"] == "singleselect" and item["desc"] and
+                    item["subitems"][0]["defaultValue"] is True, name)
+        require(b"purge_native()" in outer.extractfile("scripts/postuninst").read(), "uninstall cleanup")
         payload = outer.extractfile("package.tgz").read()
         require(hashlib.md5(payload, usedforsecurity=False).hexdigest() == info["checksum"], "payload checksum")
         with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as inner:

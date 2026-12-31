@@ -7,10 +7,12 @@ umask 077
     echo "Run as a non-root Linux user: bash scripts/test-fpk.sh <local-debug.fpk>" >&2
     exit 2
 }
+source "$(dirname "$0")/test-native-uninstall.sh"
 package=$(realpath "$1")
 testdir=$(mktemp -d)
 export TRIM_APPDEST="$testdir/app target" TRIM_PKGVAR="$testdir/var" TRIM_PKGTMP="$testdir/tmp"
 export TRIM_TEMP_LOGFILE="$testdir/error.log"
+export TRIM_APPNAME=mewbox
 export wizard_web_port=38781 wizard_proxy_port=38782
 cd "$testdir"
 cleanup() {
@@ -59,6 +61,7 @@ reject env wizard_admin_password=short ./cmd/install_init
 ./cmd/install_callback
 credential=var/data/admin.json
 [[ $(stat -c '%a' "$credential") == 600 && ! -e var/data/admin-password.txt ]]
+[[ -z $(find var -name 'previous-*' -print -quit) ]]
 cp "$credential" verifier
 env wizard_admin_password=different-password ./cmd/install_callback
 cmp verifier "$credential"
@@ -129,8 +132,67 @@ healthy
 [[ ! -e "$TRIM_PKGTMP/mewbox/mewbox-live-123" ]]
 [[ -d "$TRIM_PKGTMP/mewbox/mewbox-live-keep" && -d "$TRIM_PKGTMP/other-app/mewbox-live-123" ]]
 stage=uninstall
-./cmd/uninstall_init
+TRIM_APP_STATUS=UNINSTALL ./cmd/uninstall_init
 stopped
-./cmd/uninstall_callback
 cmp verifier "$credential"
+check_native_uninstall ./cmd/uninstall_callback TRIM_APP_STATUS
 echo "PASS stale PID, private temporary files and uninstall hooks"
+
+stage=reinstall
+# Simulate an older FPK that left a persistent directory on uninstall.
+mkdir var/data
+cp verifier "$credential"
+printf '%s\n' '{"Profiles":[{"Name":"local test"}]}' > var/data/config.json
+printf '%s\n' '{}' > var/data/consent.json
+printf 'legacy\n' > var/data/admin-password.txt
+cp var/data/config.json old-config
+wizard_admin_password=$(cat /proc/sys/kernel/random/uuid)
+./cmd/install_init
+env TRIM_APP_STATUS=UPGRADE wizard_web_port= wizard_admin_password= ./cmd/install_callback
+reject env TRIM_APP_STATUS=UNKNOWN ./cmd/install_callback
+reject env wizard_admin_password=short ./cmd/install_callback
+cmp verifier "$credential"
+cmp old-config var/data/config.json
+exec 8>>var/instance.lock
+flock -n 8
+reject ./cmd/install_callback
+exec 8>&-
+cmp verifier "$credential"
+# Force a failure after archiving the old directory and verify rollback.
+mkdir var/resume-on-upgrade
+reject ./cmd/install_callback
+cmp verifier "$credential"
+cmp old-config var/data/config.json
+rmdir var/resume-on-upgrade
+: > var/resume-on-upgrade
+./cmd/install_callback
+[[ -s "$credential" && ! -e var/resume-on-upgrade ]]
+if cmp -s verifier "$credential"; then echo "Old administrator was reused" >&2; exit 1; fi
+for file in config.json consent.json admin-password.txt proxy-password.txt; do
+    [[ ! -e "var/data/$file" ]]
+done
+[[ -z $(find var -name 'previous-*' -print -quit) ]]
+cp "$credential" replacement
+./cmd/install_callback
+cmp replacement "$credential"
+./cmd/main start
+healthy
+./cmd/main stop
+echo "PASS fresh reinstall without residual data, failed setup, live lock and repeat callback"
+
+stage=legacy-reinstall
+# Older uninstall hooks left no marker. Incomplete data must not be paired
+# with the next installation's fresh administrator credentials.
+mv var/data var/other-instance
+ln -s other-instance var/data
+reject ./cmd/install_callback
+cmp replacement var/other-instance/admin.json
+unlink var/data
+mkdir var/data
+cp old-config var/data/config.json
+./cmd/install_init
+./cmd/install_callback
+[[ -s "$credential" && ! -e var/data/config.json ]]
+[[ -z $(find var -name 'previous-*' -print -quit) ]]
+cmp replacement var/other-instance/admin.json
+echo "PASS legacy partial configuration, symlink rejection and no automatic backups"

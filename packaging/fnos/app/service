@@ -4,6 +4,7 @@ set -eu
 umask 077
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export PATH
+source "$(dirname "$0")/../../native/cleanup.sh"
 action=${1:-}
 initial=${wizard_admin_password:-}
 unset wizard_admin_password
@@ -142,13 +143,65 @@ start() (
     fail '管理服务未就绪，请检查应用数据目录和 service.log。'
 )
 
+# Never link a new administrator to private data left by a legacy installer.
+# The current installation's marker makes repeated callbacks idempotent.
+fresh_install() (
+    marker=$1
+    prepare
+    validate
+    if [[ -f "$data/$marker" && -s "$data/admin.json" ]]; then
+        exit 0
+    fi
+    claim
+    # Create the new verifier before moving any existing data. Keep both
+    # renames on the same volume, with all secrets in private directories.
+    stage=$(mktemp -d "$var/.install-XXXXXXXX") || fail '无法创建安装临时目录。'
+    previous=
+    cleanup_install() {
+        if [[ -n "$previous" && ! -e "$data" && -d "$previous/data" ]]; then
+            mv -T -- "$previous/data" "$data" || fail "请从 $previous/data 恢复原应用数据。"
+        fi
+        if [[ -d "$stage" ]]; then
+            rm -f -- "$stage/admin.json" "$stage/$marker"
+            rmdir -- "$stage"
+        fi
+        if [[ -n "$previous" && ! -d "$previous/data" ]]; then rmdir -- "$previous"; fi
+    }
+    trap cleanup_install EXIT
+    printf '%s' "$initial" | "${runtime[@]}" DATA_DIR="$stage" "$program" init-admin ||
+        fail '管理密码初始化失败，请检查密码长度和目录权限。'
+    : > "$stage/$marker"
+    shopt -s dotglob nullglob
+    files=("$data"/*)
+    if (( ${#files[@]} )); then
+        previous=$(mktemp -d "$var/previous-XXXXXXXX") || fail '无法创建临时回滚目录。'
+        mv -T -- "$data" "$previous/data" || fail '无法暂存旧数据，已取消安装。'
+    fi
+    # A cancelled upgrade of the previous install must not start this one.
+    if [[ $action == fnos-install ]]; then
+        rm -f -- "$var/resume-on-upgrade" || fail '无法清理上次升级状态，已取消安装。'
+    fi
+    mv -T -- "$stage" "$data" || fail '无法启用新数据目录，已取消安装。'
+    # The new credentials are now active. Discard rollback files and any
+    # automatic backups left by the previous test installers.
+    trap - EXIT
+    clear_install_leftovers
+    rm -f -- service.log service.pid service.pid.tmp
+)
+
 case "$action" in
-    install)
+    fnos-install)
+        case "${TRIM_APP_STATUS:-INSTALL}" in
+            UPGRADE) exit 0 ;;
+            INSTALL) fresh_install .fnos-installed ;;
+            *) fail '应用状态异常，已取消安装。' ;;
+        esac
+        ;;
+    dsm-install) fresh_install .dsm-installed ;;
+    dsm-upgrade)
         prepare
         validate
-        if [[ ! -e "$data/admin.json" ]]; then
-            printf '%s' "$initial" | run init-admin || fail '管理密码初始化失败，请检查密码长度、目录权限和原有凭据。'
-        fi
+        [[ -s "$data/admin.json" ]] || fail 'Missing MewBox credentials. Restore your original application data.'
         ;;
     validate) validate ;;
     configure)

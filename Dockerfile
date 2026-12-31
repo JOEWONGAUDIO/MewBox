@@ -20,6 +20,7 @@ ARG TARGETARCH
 RUN sh scripts/fetch-cores.sh linux-${TARGETARCH} /out
 COPY cmd ./cmd
 COPY internal ./internal
+COPY web/package.json web/version.go ./web/
 COPY --from=ui /web/dist/index.html ./cmd/mewbox/ui/index.html
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/mewbox ./cmd/mewbox
 
@@ -29,7 +30,7 @@ COPY dist/linux-${TARGETARCH}/ /out/
 
 FROM ${ARTIFACTS} AS artifacts
 FROM ${RUNTIME}
-LABEL org.opencontainers.image.title="MewBox" org.opencontainers.image.version="0.1.2"
+LABEL org.opencontainers.image.title="MewBox" org.opencontainers.image.version="0.1.3"
 RUN if ! apk info -e ca-certificates libstdc++ libgcc >/dev/null; then \
         apk add --no-cache ca-certificates libstdc++ libgcc || exit 1; \
     fi && mkdir -p /data && chown 10001:10001 /data

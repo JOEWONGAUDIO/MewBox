@@ -32,6 +32,14 @@ const target = native ? process.env.VITE_TARGET : 'docker'
 const edition = synology ? 'DSM' : native ? 'fnOS' : 'Docker'
 const product = 'MewBox'
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+const dockerfile = await readFile(new URL('../../Dockerfile', import.meta.url), 'utf8')
+const manifest = await readFile(new URL('../../packaging/fnos/manifest.in', import.meta.url), 'utf8')
+assert.equal(
+  dockerfile.match(/org\.opencontainers\.image\.version="([^"]+)"/)?.[1],
+  version,
+  'Docker version'
+)
+assert.equal(manifest.match(/^version=(.+)$/m)?.[1], version, 'fnOS version')
 const binary = resolve('../.local/ui-test-bin')
 const env = {
   ...process.env,
@@ -184,6 +192,87 @@ async function openPage(width, probeRequests = []) {
   return p
 }
 
+async function checkSidebarVersion(p) {
+  const url = base + 'api/state'
+  const response = await p.request.get(url, { headers: { 'X-MewBox': 'panel' } })
+  const snapshot = await response.json()
+  assert.equal(snapshot.appVersion, version, 'Server version must match the package')
+  const footer = p.locator('.sidebar .foot-row')
+  const about = p.locator('.settings .about:last-child')
+  await about.getByRole('heading', { name: '关于 MewBox' }).waitFor()
+  await about.getByText('JoeWongAudio', { exact: true }).waitFor()
+  assert.equal(await about.locator('.pill').innerText(), 'v' + version)
+  const repo = 'https://github.com/JOEWONGAUDIO/MewBox'
+  for (const [label, href] of [
+    ['GitHub 项目', repo],
+    ['查看更新', repo + '/releases'],
+  ]) {
+    const link = about.getByRole('link', { name: label })
+    assert.equal(await link.getAttribute('href'), href)
+    assert.equal(await link.getAttribute('target'), '_blank')
+    assert.match(await link.getAttribute('rel'), /noreferrer/)
+  }
+  // Simulate a service upgrade and a legacy server without reloading the tab.
+  const mock = (route) => route.fulfill({ json: snapshot })
+  await p.route(url, mock)
+  try {
+    snapshot.appVersion = '9.8.7'
+    await footer.getByText(product + ' · v9.8.7', { exact: true }).waitFor()
+    await about.getByText('v9.8.7', { exact: true }).waitFor()
+    delete snapshot.appVersion
+    await footer.getByText(product + ' · v' + version, { exact: true }).waitFor()
+    await about.getByText('v' + version, { exact: true }).waitFor()
+  } finally {
+    await p.unroute(url, mock)
+  }
+  console.log(edition + ' sidebar and About versions, links, live update and fallback OK')
+}
+
+async function checkAppearance(p) {
+  const selected = p.locator('input[name=theme]:checked')
+  const system = async (colorScheme) => {
+    await p.emulateMedia({ colorScheme })
+    await p.waitForFunction((value) => document.documentElement.dataset.theme === value, colorScheme)
+    assert.equal(await selected.inputValue(), 'system')
+  }
+  await system('dark')
+  await p.locator('.interval label').filter({ hasText: '1 秒' }).first().click()
+  await p.reload()
+  await selected.waitFor({ state: 'attached' })
+  assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark')
+  await system('light')
+  await p.locator('.themes label').filter({ hasText: '浅色' }).click()
+  await p.emulateMedia({ colorScheme: 'dark' })
+  await p.reload()
+  await selected.waitFor({ state: 'attached' })
+  assert.equal(await selected.inputValue(), 'light')
+  assert.equal(await p.locator('html').getAttribute('data-theme'), 'light')
+  await p.locator('.themes label').filter({ hasText: '跟随系统' }).click()
+  await system('dark')
+  await system('light')
+}
+
+async function checkMemoryDisplay(p) {
+  const url = base + 'api/state'
+  const card = p.locator('.stat').filter({ hasText: '内存占用' })
+  const value = card.locator('.val')
+  const snapshot = await (await p.request.get(url, { headers: { 'X-MewBox': 'panel' } })).json()
+  assert.ok(snapshot.running)
+  // Exercise the UI independently of the OS running the browser tests.
+  const mock = (route) => route.fulfill({ json: snapshot })
+  await p.route(url, mock)
+  try {
+    Object.assign(snapshot, { memory: 48 * 1024 * 1024, sampledAt: Date.now(), stale: false })
+    await value.filter({ hasText: /48\.0\s*MB/ }).waitFor()
+    snapshot.memory = 0
+    snapshot.sampledAt++
+    await value.filter({ hasText: '—' }).waitFor()
+    assert.equal(await card.locator(':scope > svg').count(), 0)
+  } finally {
+    await p.unroute(url, mock)
+  }
+}
+
 async function layouts() {
   const p = await openPage(320)
   const failures = []
@@ -226,6 +315,8 @@ async function layouts() {
       if (issues.length) failures.push({ route, width, issues })
     }
   }
+  await checkSidebarVersion(p)
+  await checkAppearance(p)
   await p.close()
   assert.deepEqual(failures, [])
   console.log('Layout OK: 8 pages × 10 widths')
@@ -493,6 +584,7 @@ async function interactions(width) {
   await proxyIP.waitFor()
   assert.equal(probeRequests.at(-1), true)
   if (width > 960) {
+    await checkMemoryDisplay(p)
     await go('settings')
     await deviceAccess(p, 'Mihomo')
     await home()
@@ -644,7 +736,16 @@ async function interactions(width) {
     await act('登录')
     await p.locator('.layout .topbar').waitFor()
   }
-  await act('退出登录')
+  const headerLogout = p.locator('.topbar').getByRole('button', { name: '退出登录' })
+  await headerLogout.click()
+  const dialog = p.getByRole('dialog', { name: '确认退出登录？' })
+  await dialog.getByText(/代理服务不受影响/).waitFor()
+  assert.equal(await dialog.getByRole('button', { name: '系统设置' }).count(), 0)
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  if (width > 960) await p.locator('.account .logout').click()
+  else await headerLogout.click()
+  await dialog.getByRole('button', { name: '退出登录' }).click()
   await p.locator('#admin-pwd').waitFor()
   await p.close()
   console.log('Interactive flows OK at ' + width + 'px')

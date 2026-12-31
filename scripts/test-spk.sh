@@ -6,12 +6,13 @@ umask 077
     echo "Run as a non-root Linux user: bash scripts/test-spk.sh <local.spk>" >&2
     exit 2
 }
+source "$(dirname "$0")/test-native-uninstall.sh"
 package=$(realpath "$1")
 testdir=$(mktemp -d)
 cd "$testdir"
 export SYNOPKG_PKGDEST="$testdir/app target" SYNOPKG_PKGVAR="$testdir/var"
 export SYNOPKG_PKGTMP="$testdir/tmp" SYNOPKG_TEMP_LOGFILE="$testdir/error.log"
-export SYNOPKG_PKG_STATUS=INSTALL
+export SYNOPKG_PKGNAME=MewBox SYNOPKG_PKG_STATUS=INSTALL
 ctl=./scripts/start-stop-status
 exe="$SYNOPKG_PKGDEST/bin/mewbox"
 credential=var/data/admin.json
@@ -73,6 +74,9 @@ unpack
 ./scripts/postinst
 [[ $(stat -c '%a' "$credential") == 600 && ! -e var/data/admin-password.txt ]]
 cp "$credential" verifier
+env wizard_admin_password=different-password ./scripts/postinst
+cmp verifier "$credential"
+[[ -z $(find var -name 'previous-*' -print -quit) ]]
 stopped
 start
 unset wizard_admin_password
@@ -95,15 +99,71 @@ find "$SYNOPKG_PKGDEST" "$SYNOPKG_PKGTMP" -xdev -depth -delete
 unpack
 ./scripts/postinst
 ./scripts/postupgrade
+[[ -f var/data/.dsm-installed ]]
+env SYNOPKG_PKG_STATUS=REPAIR ./scripts/preinst
+env SYNOPKG_PKG_STATUS=REPAIR ./scripts/postinst
+[[ -z $(find var -name 'previous-*' -print -quit) ]]
 stopped
 start
 cmp verifier "$credential"
 [[ $(<var/data/test-marker) == persistent ]]
-echo "PASS upgrade without wizard, retained credentials and data, restart"
+echo "PASS upgrade and repair without wizard, retained credentials and data, restart"
 
 stage=uninstall
 export SYNOPKG_PKG_STATUS=UNINSTALL
 stop
 ./scripts/preuninst
-./scripts/postuninst
-echo "PASS stop, status and uninstall hooks"
+find "$SYNOPKG_PKGDEST" "$SYNOPKG_PKGTMP" -xdev -depth -delete
+unlink var/data/test-marker
+check_native_uninstall ./scripts/postuninst SYNOPKG_PKG_STATUS
+echo "PASS uninstall after target and tmp removal"
+
+stage=reinstall
+# Simulate the files that older SPKs left behind.
+mkdir var/data
+cp verifier "$credential"
+export SYNOPKG_PKG_STATUS=INSTALL
+if ./scripts/preinst || env wizard_admin_password=short ./scripts/preinst; then
+    echo "Existing credentials bypassed the new password check" >&2
+    exit 1
+fi
+printf '{}\n' > var/data/consent.json
+printf '{"Profiles":[{"Name":"sample"}]}\n' > var/data/config.json
+printf 'legacy\n' > var/data/proxy-password.txt
+cp var/data/config.json original-config
+wizard_admin_password=$(cat /proc/sys/kernel/random/uuid)
+export wizard_admin_password
+./scripts/preinst
+unpack
+if env SYNOPKG_PKG_STATUS=UNKNOWN ./scripts/postinst ||
+   env wizard_admin_password=short ./scripts/postinst; then exit 1; fi
+cmp verifier "$credential"
+cmp original-config var/data/config.json
+[[ -z $(find var -name 'previous-*' -print -quit) ]]
+: > "$SYNOPKG_TEMP_LOGFILE"
+./scripts/postinst
+[[ -s "$credential" && $(stat -c '%a' "$credential") == 600 ]]
+if cmp -s verifier "$credential"; then echo 'Old credentials still active' >&2; exit 1; fi
+for name in test-marker config.json consent.json proxy-password.txt; do
+    [[ ! -e "var/data/$name" ]]
+done
+[[ -z $(find var -name 'previous-*' -print -quit) ]]
+start
+stop
+echo "PASS new credentials, clean reinstall without backups and failed wizard"
+
+stage=partial-data
+env SYNOPKG_PKG_STATUS=UNINSTALL ./scripts/postuninst
+[[ ! -e var/data ]]
+mkdir var/data
+cp original-config var/data/config.json
+for state in UPGRADE REPAIR; do
+    if env SYNOPKG_PKG_STATUS="$state" ./scripts/postinst; then exit 1; fi
+    [[ ! -e "$credential" ]]
+    cmp original-config var/data/config.json
+done
+: > "$SYNOPKG_TEMP_LOGFILE"
+./scripts/postinst
+[[ -s "$credential" && ! -e var/data/config.json ]]
+[[ -z $(find var -name 'previous-*' -print -quit) ]]
+echo "PASS upgrade and repair reject missing credentials, install isolates partial data"

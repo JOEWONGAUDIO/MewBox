@@ -1,6 +1,6 @@
 # MewBox 使用指南
 
-[项目首页](../README.zh-CN.md) · [下载 0.1.2](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.2) · [Docker Compose](#docker-compose) · [开发与复测](#开发与复测)
+[项目首页](../README.zh-CN.md) · [下载 0.1.3](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.3) · [Docker Compose](#docker-compose) · [开发与复测](#开发与复测)
 
 在浏览器里管理 NAS 的代理订阅、切换线路或选择 Mihomo 和 Concord 内核。局域网设备选择 HTTP 或 SOCKS5，填写 NAS 地址和代理端口就能共用面板里选好的线路。
 
@@ -10,9 +10,13 @@
 
 ![MewBox 仪表盘](screenshots/dashboard.png)
 
-仪表盘里的小猫会跟随代理状态变化。[停止时](screenshots/dashboard-stopped.png)，小猫在灰色卡片上垂下耳朵。代理启动成功后，小猫抬头微笑，背景恢复蓝色。启用系统的「减少动态效果」时，卡片直接显示当前状态。面板顶部的「已连接」表示浏览器已连上管理服务，代理是否运行以卡片文字为准。
+仪表盘里的小猫会跟随代理状态变化。[停止时](screenshots/dashboard-stopped.png)，小猫在灰色卡片上垂下耳朵。代理启动成功后，小猫抬头微笑，背景恢复蓝色。启用系统的「减少动态效果」时，卡片直接显示当前状态。
+
+点击右上角红色的「退出登录」，再在弹窗中确认即可退出管理面板。退出后需要重新登录才能管理 MewBox，正在运行的代理服务不受影响。
 
 仪表盘把代理状态、节点、代理地址和出口 IP 放在[同一张卡片](screenshots/proxy-banner.png)上。当前节点最多显示两行，鼠标悬停可看完整原名。点击代理地址或出口 IP 可复制。设备接入时请填**代理地址**，出口 IP 仅用于查看本次查询的公网出口。
+
+「运行概览 → 内存占用」优先显示当前代理内核进程的常驻内存（RSS）。如果系统无法提供进程数据，面板会尝试使用内核报告的值。等待采样或暂时无法读取时显示 `—`，代理停止后显示 `0 B`。
 
 ## 自动显示出口 IP
 
@@ -22,6 +26,12 @@
 - 启停代理、切换节点或更改运行模式后会清除旧结果并重新查询。仪表盘持续可见时，每 10 分钟更新一次。切换到其他页面即停止定时查询，浏览器标签页在后台时推迟下一次查询。面板的流量刷新间隔不影响该频率。
 - 同一配置下的并发查询会合并，成功后在内存中最多复用 30 秒。查询结果不写入配置或日志。
 
+## 切换外观与查看版本
+
+外观默认「跟随系统」，会随打开面板的设备切换浅色和深色。点击右上角的太阳或月亮图标可手动切换，当前浏览器会记住你的选择。升级后会保留浏览器已保存的主题。要恢复自动切换，请打开「系统设置 → 外观与刷新」，选择「跟随系统」。
+
+在「系统设置」底部的「关于 MewBox」卡片中可查看当前版本和开发者 JoeWongAudio。点击「[GitHub 项目](https://github.com/JOEWONGAUDIO/MewBox)」访问项目主页，或点击「[查看更新](https://github.com/JOEWONGAUDIO/MewBox/releases)」阅读更新说明并下载安装包。
+
 ## 选择界面语言
 
 打开「[系统设置](screenshots/settings.png) → 外观与刷新 → 界面语言」切换简体中文、繁體中文、English、日本語或 한국어。登录页和首次使用声明也有语言菜单。[英文界面](screenshots/language-en.png) · [日文手机界面](screenshots/language-ja.png)
@@ -30,14 +40,16 @@
 - 选择立即生效，保存在当前浏览器。相同地址下的其他标签页会同步切换，其他设备不受影响。浏览器禁止存储时，手动选择在当前页面仍可用。切回「跟随系统」即可清除手动选择。
 - 语言包内置在网页中，不调用在线翻译服务。修改语言不会切换线路、重启代理或翻译用户的节点名、订阅名及规则值。设备接入测试页使用发出请求的应用提供的语言偏好。
 
-## 选择 0.1.2 安装包
+## 选择 0.1.3 安装包
 
-三种部署方式默认都使用 `http://NAS地址:9090/` 打开管理面板，代理端口为 `7890`。群晖 SPK 端口固定。如需与 Docker 并行运行，请调整容器的主机端口映射，并使用各自的数据目录。从 [GitHub Release](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.2) 下载对应的安装包和 [SHA256SUMS](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/SHA256SUMS)。下文命令假设已将安装包放入项目的 `dist/` 目录。
+三种部署方式默认都使用 `http://NAS地址:9090/` 打开管理面板，代理端口为 `7890`。群晖 SPK 端口固定。如需与 Docker 并行运行，请调整容器的主机端口映射，并使用各自的数据目录。从 [GitHub Release](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.3) 下载对应的安装包和 [SHA256SUMS](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/SHA256SUMS)。下文命令假设已将安装包放入项目的 `dist/` 目录。
 
 | 设备架构 | 飞牛原生版 | Docker 离线镜像 | 群晖原生版 |
 | --- | --- | --- | --- |
-| Intel / AMD 64 位 | `MewBox-0.1.2-amd64-debug.fpk` | `MewBox-0.1.2-amd64.tar` | `MewBox-0.1.2-0001-x86_64.spk` |
-| ARM64 | `MewBox-0.1.2-arm64-debug.fpk` | `MewBox-0.1.2-arm64.tar` | `MewBox-0.1.2-0001-armv8.spk` |
+| Intel / AMD 64 位 | `MewBox-0.1.3-amd64-debug.fpk` | `MewBox-0.1.3-amd64.tar` | `MewBox-0.1.3-0001-x86_64.spk` |
+| ARM64 | `MewBox-0.1.3-arm64-debug.fpk` | `MewBox-0.1.3-arm64.tar` | `MewBox-0.1.3-0001-armv8.spk` |
+
+**保留旧数据请直接升级。** 升级前停止 MewBox，将数据备份到应用目录之外。卸载飞牛或群晖原生版 0.1.3 会永久清除 MewBox 数据，重新安装也会清除 0.1.2 卸载后遗留的配置及凭据。Docker 版更新时请复用原来的 `/data` 挂载目录。详见[飞牛维护步骤](fnos.md#维护与排障)、[群晖升级步骤](synology.md#备份与升级)和[卸载 Docker 版](#卸载-docker-版)。
 
 **飞牛原生版**适用于 fnOS 1.2.1200 及以上。在「应用中心 → 手动安装」中选择 FPK，核对开发者 `JoeWongAudio`，设置管理密码和两个端口，启动后点击管理员桌面的 MewBox 图标。当前 FPK 是未签名的本地调试包，尚未在飞牛实机验收。请参阅[原生版安装指南](fnos.md)和[登录页](screenshots/fnos-login.png)。
 
@@ -62,7 +74,7 @@
 
 三种部署方式首次登录后都会显示[使用声明](screenshots/consent.png)。阅读后输入页面上当前语言的确认短语，再点击「同意并进入」。简体中文短语为「我知道需要自备节点」。确认状态保存在数据目录的 `consent.json`。升级前没有记录的实例也会提示一次，不会中断已运行的代理。
 
-1. 从 [0.1.2 下载页](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.2) 选择对应架构的 tar，在 Docker 的镜像管理中导入，然后从导入的镜像创建容器。镜像已包含完整网页和两个内核，无需安装之前的版本。首次使用建议创建单独的配置目录。
+1. 从 [0.1.3 下载页](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.3) 选择对应架构的 tar，在 Docker 的镜像管理中导入，然后从导入的镜像创建容器。镜像已包含完整网页和两个内核，无需安装之前的版本。首次使用建议创建单独的配置目录。
 2. 使用 bridge 网络，按下表映射。容器默认以 UID/GID `10001:10001` 运行。让容器账号可读写挂载目录，或把运行账号改为该文件夹所有者的 UID/GID。无需特权模式、TUN、宿主机网络或映射内核控制接口。
 3. 启动后打开 `http://NAS地址:9090/`，填写管理员账号、密码和确认密码，点击「创建并登录」。账号支持中文，长度为 1 至 64 个 UTF-8 字节，密码为 12 至 128 个 UTF-8 字节，两者均不允许首尾空白、换行和控制字符。账号和密码验证值保存在挂载目录的 `admin.json`，不会保存明文管理密码。可在「系统设置 → 管理账户」改密，改密后账号不变，所有管理会话退出。
 4. 打开「订阅管理 → 添加订阅」，输入 HTTPS 订阅地址，或选「Clash YAML」「Base64 / URI」粘贴内容或上传文件。第一份订阅自动选中。进入「代理节点」选线，返回仪表盘按电源键启动。
@@ -72,8 +84,8 @@
 
 | NAS 架构 | 导入文件 | 镜像标签 |
 | --- | --- | --- |
-| Intel / AMD 64 位 | `dist/MewBox-0.1.2-amd64.tar` | `mewbox:0.1.2-amd64` |
-| ARM64 | `dist/MewBox-0.1.2-arm64.tar` | `mewbox:0.1.2-arm64` |
+| Intel / AMD 64 位 | `dist/MewBox-0.1.3-amd64.tar` | `mewbox:0.1.3-amd64` |
+| ARM64 | `dist/MewBox-0.1.3-arm64.tar` | `mewbox:0.1.3-arm64` |
 
 | 主机端示例 | 容器内 | 用途 |
 | --- | --- | --- |
@@ -90,13 +102,27 @@
 Compose 项目和服务均名为 `mewbox`。以下命令从项目根目录执行，适用于已有离线包的普通 Linux 用户。ARM64 请把 `amd64` 替换为 `arm64`。飞牛图形界面直接从已导入的镜像启动即可。
 
 ```sh
-docker load -i dist/MewBox-0.1.2-amd64.tar
+docker load -i dist/MewBox-0.1.3-amd64.tar
 mkdir -p data
-IMAGE_TAG=0.1.2-amd64 APP_UID="$(id -u)" APP_GID="$(id -g)" docker compose up --no-build --pull never -d
+IMAGE_TAG=0.1.3-amd64 APP_UID="$(id -u)" APP_GID="$(id -g)" docker compose up --no-build --pull never -d
 docker compose logs
 ```
 
 可把 `IMAGE_TAG`、`APP_UID`、`APP_GID`、`WEB_PORT`、`PROXY_PORT` 和 `DATA_PATH` 写入项目根目录的 `.env`。若从已有版本升级，先备份原目录并停止占用端口的旧容器。停止本项目用 `docker compose down`。访问 `/healthz` 检查管理服务，代理关闭时管理服务仍应正常。
+
+## 卸载 Docker 版
+
+本项目把宿主机目录[绑定到容器](https://docs.docker.com/engine/storage/bind-mounts/)的 `/data`。[普通停止或移除容器](https://docs.docker.com/reference/cli/docker/compose/down/)保留绑定目录里的数据，重启和升级也会沿用原配置。
+
+**永久删除前，请确认需要保留的内容已另行备份。** 使用本项目独立 Compose 部署时，在运行 Docker 的 Linux 主机上进入原 `compose.yaml` 所在目录。需要 Python 3、Docker Compose v2、本机 Unix 套接字和数据目录的读写权限。若只下载了镜像和 Compose 文件，将[卸载脚本](../scripts/uninstall-docker.py)放到该目录的 `scripts/` 下。
+
+```sh
+python3 scripts/uninstall-docker.py --purge
+```
+
+使用自定义目录时指定部署时的实际路径，例如 `DATA_PATH=/srv/mewbox python3 scripts/uninstall-docker.py --purge`。脚本会检查挂载、移除部署并清除可识别的订阅、凭据及设置。若此前已经执行过 `docker compose down`，还需能从目录中识别出 MewBox 的数据。脚本保留宿主机目录、无关文件、单独备份和镜像。遇到路径不匹配、其他容器使用相同目录或无法识别的内容时，请核对提示，不要直接删除共享目录。
+
+通过 NAS 图形界面单独创建的容器，请先确认容器 `/data` 对应的主机文件夹，再删除容器。确认该文件夹仅供 MewBox 使用后清除其中的应用数据。NAS 快照、回收站和浏览器偏好需要另行管理。
 
 ## 开机后自动开启代理
 
@@ -107,7 +133,7 @@ docker compose logs
 
 ## 代理认证
 
-在「系统设置 → [代理认证](screenshots/proxy-auth.png)」切换，Docker 和飞牛原生版的操作相同。该开关只控制局域网设备接入 HTTP、HTTPS CONNECT 和 SOCKS5 代理。管理网页始终需要登录。
+在「系统设置 → [代理认证](screenshots/proxy-auth.png)」切换，Docker、飞牛和群晖版的操作相同。该开关只控制局域网设备接入 HTTP、HTTPS CONNECT 和 SOCKS5 代理。管理网页始终需要登录。
 
 - 首次开启时输入两次新密码，用户名固定为 `nas`。密码为 8 至 128 个 UTF-8 字节，不含首尾空白或控制字符，不能与管理密码相同。请在各台设备上启用身份验证并填入这组凭据。「设备接入」中的终端命令会提示输入密码。
 - 选择「修改代理密码」可重设密码。关闭认证后，设备可以仅凭地址和端口连接。再次开启时可以沿用原密码或设置新密码。代理运行期间更改认证设置会重启内核并断开已有连接。
@@ -157,7 +183,7 @@ docker compose logs
 - 远程订阅必须使用公网 HTTPS。手动导入可包含自建私网节点。添加或编辑时可单独设置[自动更新周期](screenshots/interval.png)，支持 1 至 168 个整小时，默认 24 小时。服务启动时及此后每分钟检查是否到期，从上次成功更新起算。自动更新失败会保留原配置，通常在 1 小时后重试，仍可手动更新。订阅流量、到期时间取自服务商返回的用量头。
 - 面板重建单一选线组，使用「分流规则」中配置的规则。初始策略为所有流量走所选节点。不导入第三方规则、策略组、外部 providers、脚本、证书路径、监听器、控制接口或跳过证书校验的选项。暂不接受带 YAML 锚点的配置。
 - 「全部测速」通过内核请求固定的 HTTPS 测速地址，最多 4 路并发。「自动选择」本次测速结束后选出延迟最低的可用节点，不会后台定时切线。
-- 运行概览、连接和流量来自内核，连接列表最多展示 5000 条。日志记录最近 200 条管理及内核生命周期事件，不保存原始调试输出。界面主题和刷新间隔保存在当前浏览器。
+- 连接和流量来自当前代理内核，连接列表最多展示 5000 条。日志记录最近 200 条管理及内核生命周期事件，不保存原始调试输出。界面主题和刷新间隔保存在当前浏览器。
 - 暂未实现 UDP 转发、TUN 和透明网关。已在飞牛现有实例上检查代理连通性。本次新包还需验证飞牛和群晖实机安装与升级、实体 ARM 硬件兼容性和服务商订阅更新。
 
 ## 开发与复测

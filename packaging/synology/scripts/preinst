@@ -1,10 +1,11 @@
 #!/bin/bash
-# Only the first installation needs a new password. An upgrade has no wizard.
+# A reinstall needs a new password even if DSM retained the package data.
 set -eu
-case "${SYNOPKG_PKG_STATUS:-}" in UPGRADE|REPAIR) exit 0 ;; esac
-if [[ -n "${SYNOPKG_PKGVAR:-}" && -s "$SYNOPKG_PKGVAR/data/admin.json" ]]; then
-    exit 0
-fi
+case "${SYNOPKG_PKG_STATUS:-}" in
+    UPGRADE|REPAIR) exit 0 ;;
+    INSTALL) ;;
+    *) echo 'Unexpected DSM installation status.' > "${SYNOPKG_TEMP_LOGFILE:-/dev/stderr}"; exit 1 ;;
+esac
 LC_ALL=C
 pass=${wizard_admin_password:-}
 unset wizard_admin_password

@@ -18,6 +18,19 @@ def run(*args, cwd=ROOT, **settings):
     subprocess.run(args, cwd=cwd, check=True, env={**os.environ, **settings})
 
 
+def bundle_script(source, dest):
+    # Uninstall callbacks outlive the package target. Embed the same cleanup
+    # functions in them and the installer without runtime file dependencies.
+    include = 'source "$(dirname "$0")/../../native/cleanup.sh"'
+    helper = ROOT / "packaging/native/cleanup.sh"
+    body = source.read_text()
+    if helper.is_symlink() or body.count(include) != 1:
+        raise SystemExit(f"Invalid native cleanup include in {source}")
+    dest.write_text(body.replace(include, helper.read_text()))
+    run("bash", "-n", dest)
+    dest.chmod(0o755)
+
+
 def prepare(work, target):
     if (LOCAL / "toolchain/go/bin/go").is_file():
         os.environ.setdefault("GOCACHE", str(LOCAL / "cache/gobuild"))
@@ -34,6 +47,9 @@ def prepare(work, target):
     for item in ("go.mod", "go.sum"):
         shutil.copy2(ROOT / item, src)
     web = ROOT / "web"
+    (src / "web").mkdir()
+    for item in ("package.json", "version.go"):
+        shutil.copy2(web / item, src / "web")
     run("pnpm", "install", "--frozen-lockfile", cwd=web)
     run("pnpm", "run", "build", "--outDir", cmd / "ui", "--emptyOutDir", cwd=web, VITE_TARGET=target)
     html = (cmd / "ui/index.html").read_text()
@@ -53,12 +69,11 @@ def ui_test(src, target):
 
 def stage_native(work, src, arch, app):
     # Both NAS platforms use the same service and private core runtime.
-    for name in ("service", "licenses/COMPONENTS.txt", "licenses/GPL-3.0.txt"):
+    for name in ("licenses/COMPONENTS.txt", "licenses/GPL-3.0.txt"):
         dest = app / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(FNOS / "app" / name, dest)
-    run("bash", "-n", app / "service")
-    (app / "service").chmod(0o755)
+    bundle_script(FNOS / "app/service", app / "service")
     cores = work / ("cores-" + arch)
     run("sh", "scripts/fetch-cores.sh", "linux-" + arch, cores)
     run(sys.executable, "scripts/fpk-runtime.py", arch, app, "--core-dir", cores)

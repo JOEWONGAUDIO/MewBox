@@ -1,3 +1,6 @@
 #!/bin/bash
-# fnOS controls removal of the package directories. Never delete user paths.
-exit 0
+set -eu
+[[ ${TRIM_APP_STATUS:-} == UNINSTALL ]] || exit 0
+[[ ${TRIM_APPNAME:?} == mewbox ]] || exit 1
+source "$(dirname "$0")/../../native/cleanup.sh"
+purge_native "${TRIM_PKGVAR:?}" "${TRIM_PKGTMP:-}"

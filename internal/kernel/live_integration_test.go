@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -236,6 +237,12 @@ func TestLiveKernels(t *testing.T) {
 			s := live.Status()
 			if s.Engine != engine || s.Selected != "A" || s.PID == 0 || s.Version == "" {
 				t.Fatalf("bad status %+v", s)
+			}
+			if runtime.GOOS == "linux" {
+				m, err := live.Snapshot(ctx)
+				if err != nil || m.Memory <= 0 {
+					t.Fatalf("missing %s resident memory: %d bytes, %v", engine, m.Memory, err)
+				}
 			}
 			api := http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
 			resp, err := api.Get(fmt.Sprintf("http://127.0.0.1:%d/version", control))

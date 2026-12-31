@@ -1,2 +1,4 @@
 #!/bin/bash
+# Stop before removal. Only the completion callback may delete data.
+[[ ${TRIM_APP_STATUS:-} == UNINSTALL ]] || exit 0
 exec /bin/bash "${TRIM_APPDEST:?}/service" stop

@@ -1,5 +1,5 @@
 appname=mewbox
-version=0.1.2
+version=0.1.3
 display_name=MewBox
 desc=在局域网内管理 Mihomo 和 Concord 双内核，支持订阅、线路切换和可选身份认证的 HTTP、SOCKS5 代理。代理端口仅限可信局域网使用。
 platform=@PLATFORM@

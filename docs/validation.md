@@ -2,7 +2,16 @@
 
 [部署说明](../README.zh-CN.md) · [飞牛原生版](fnos.md) · [群晖原生版](synology.md) · [飞牛实机验收清单](fnos-checklist.md)
 
-## 0.1.2
+## 0.1.3
+
+- 已核对 Docker 镜像、飞牛 FPK 和群晖 SPK 的两个架构、应用版本及 [SHA-256 校验值](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/SHA256SUMS)。群晖套件显示 `0.1.3-0001`，三个平台的面板均显示 `v0.1.3`。
+- `make test` 的 Go 竞态测试和静态检查、`make verify` 的双内核验证均通过。六个安装包在隔离的 Linux 环境中各通过 14 项自检。使用 Mihomo 和 Concord 运行时均能读取非零的进程常驻内存。网页测试另检查了采样缺失时显示「—」。
+- 两个 Docker 镜像均重新导入，验证了首次创建账号、双客户端接入、HTTP、CONNECT、SOCKS5、切线、可选代理认证与重启恢复。独立 Compose 清理脚本在临时目录中使用模拟的 Docker 命令进行测试。
+- 飞牛与群晖的安装脚本均测试了就地升级保留数据、卸载清理、重装使用新凭据、重复回调和异常路径。测试使用临时数据，检查了运行锁、符号链接和无关文件的保护。
+- `make ui-test`、`make fpk-ui-test` 和 `make spk-ui-test` 均通过。测试覆盖五种语言、8 个页面、明暗主题跟随系统、退出确认、关于卡片与侧边栏的版本同步，以及服务升级后的版本刷新。中英文 README 截图使用演示数据。
+- 本轮发布测试使用本地 Linux AMD64 环境和 QEMU 模拟的 ARM64。FPK 和 SPK 均未签名，尚未在实体 NAS 上逐一验收本次发布的六个文件。
+
+## 0.1.2 历史记录
 
 - 已核对 Docker、飞牛 FPK 和群晖 SPK 各两个架构的包名、版本、架构与 [SHA-256 校验值](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/SHA256SUMS)。群晖套件版本为 `0.1.2-0001`。
 - Go 竞态测试与 `go vet` 通过。使用 Mihomo 和 Concord 在本地回环环境测试 VMess WebSocket 的旧字段、混合字段、Host 大小写及新旧字段优先级。测试使用隔离节点，不能代表所有服务商。

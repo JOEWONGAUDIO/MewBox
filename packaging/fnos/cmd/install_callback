@@ -1,2 +1,2 @@
 #!/bin/bash
-exec /bin/bash "${TRIM_APPDEST:?}/service" install
+exec /bin/bash "${TRIM_APPDEST:?}/service" fnos-install

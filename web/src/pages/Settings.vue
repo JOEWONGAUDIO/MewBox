@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import icon from '../brand.png'
 import { t } from '../i18n'
 import LanguageSelect from '../components/LanguageSelect.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
+  ArrowUpRight,
   Check,
   Copy,
+  Github,
   KeyRound,
-  LogOut,
   Monitor,
   Moon,
   Network,
@@ -16,19 +18,12 @@ import {
   Sun,
 } from 'lucide-vue-next'
 import Modal from '../components/Modal.vue'
+import LogoutButton from '../components/LogoutButton.vue'
 import DeviceAccess from '../components/DeviceAccess.vue'
 import { isNative, platform } from '../platform'
-import {
-  action,
-  changePassword,
-  checking,
-  copyProxyAddress,
-  lastError,
-  logout,
-  proxyAddress,
-  state,
-} from '../store'
+import { action, changePassword, checking, copyProxyAddress, lastError, proxyAddress, state } from '../store'
 
+const projectURL = 'https://github.com/JOEWONGAUDIO/MewBox'
 const themes = [
   { value: 'light', label: '浅色', icon: Sun, tones: ['light'] },
   { value: 'dark', label: '深色', icon: Moon, tones: ['dark'] },
@@ -413,13 +408,38 @@ onBeforeUnmount(() => {
         </div>
         <div class="actions">
           <button class="btn" :disabled="state.busy" @click="editing = true">{{ t('修改管理密码') }}</button>
-          <button class="btn" :disabled="state.busy" @click="logout">
-            <LogOut :size="15" />
-            {{ t('退出登录') }}
-          </button>
+          <LogoutButton />
         </div>
       </section>
       <DeviceAccess @edit-address="editAddress" />
+      <section class="card panel about" aria-labelledby="about-title">
+        <div class="row about-brand">
+          <img :src="icon" width="48" height="48" alt="" />
+          <div>
+            <div class="row about-heading">
+              <h2 id="about-title" class="card-title">{{ t('关于 MewBox') }}</h2>
+              <span class="pill">v{{ state.appVersion }}</span>
+            </div>
+            <p>
+              {{ t('开发者') }}
+              <strong>JoeWongAudio</strong>
+            </p>
+          </div>
+        </div>
+        <div class="foot">
+          <p>{{ t('前往 GitHub Releases 查看更新说明并下载最新版本。') }}</p>
+          <div class="actions">
+            <a class="btn" :href="projectURL" target="_blank" rel="noopener noreferrer">
+              <Github :size="16" aria-hidden="true" />
+              {{ t('GitHub 项目') }}
+            </a>
+            <a class="btn" :href="projectURL + '/releases'" target="_blank" rel="noopener noreferrer">
+              {{ t('查看更新') }}
+              <ArrowUpRight :size="16" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </section>
     </div>
     <Modal v-if="authMode" :title="authTitle" @close="!saving && closeAuth()">
       <form id="proxy-auth-form" class="password-form" @submit.prevent="saveAuth" @input="proxyError = ''">
@@ -572,8 +592,35 @@ h2 svg {
 }
 .startup,
 .proxy-auth,
-.account {
+.account,
+.about {
   grid-column: 1 / -1;
+}
+.about {
+  gap: 16px;
+}
+.about-brand {
+  gap: 13px;
+}
+.about-heading {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.about-brand p {
+  margin-top: 3px;
+}
+.about-brand strong {
+  color: var(--text);
+  font-weight: 550;
+}
+.about .foot p {
+  margin: 0;
+}
+.about .actions {
+  gap: 8px;
+}
+.about .btn:first-child {
+  color: var(--text);
 }
 .startup p + p {
   margin-top: 2px;
@@ -864,7 +911,14 @@ code {
   .toggle span {
     display: none;
   }
-  .account .actions .btn {
+  .about .actions {
+    width: 100%;
+  }
+  .about .actions .btn {
+    flex-grow: 1;
+  }
+  .account .actions .btn,
+  .about .actions .btn {
     padding-inline: 9px;
     flex-shrink: 1;
     white-space: normal;

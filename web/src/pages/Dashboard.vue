@@ -43,18 +43,24 @@ import Modal from '../components/Modal.vue'
 const confirmStop = ref(false)
 const modeIcons = { rule: GitFork, global: Globe2, direct: CornerUpRight }
 const trend = ref<number[][]>([[], [], []])
+const memory = computed(() => {
+  if (!state.running) return 0
+  if (!state.online || state.stale || !state.sampledAt) return null
+  return Number.isFinite(state.memory) && state.memory > 0 ? state.memory : null
+})
 watch(
   () => [state.since, state.sampledAt],
   (_, old) => {
     if (!old || old[0] !== state.since) trend.value = [[], [], []]
     if (!state.sampledAt) return
-    const values = [state.count, state.memory, state.download + state.upload]
-    trend.value = trend.value.map((list, i) => [...list.slice(-23), values[i]])
+    const values = [state.count, memory.value, state.download + state.upload]
+    trend.value = values.map((value, i) => (value === null ? [] : [...trend.value[i].slice(-23), value]))
   },
   { immediate: true }
 )
 const stats = computed(() => {
-  const bytes = (value: number) => {
+  const bytes = (value: number | null) => {
+    if (value === null) return { value: '—', unit: '' }
     const [n, u] = formatBytes(value).split(' ')
     return { value: n, unit: u }
   }
@@ -66,7 +72,7 @@ const stats = computed(() => {
       icon: Cable,
       color: 'var(--blue)',
     },
-    { title: t('内存占用'), ...bytes(state.memory), icon: MemoryStick, color: '#9068e9' },
+    { title: t('内存占用'), ...bytes(memory.value), icon: MemoryStick, color: '#9068e9' },
     {
       title: t('本次流量'),
       ...bytes(state.download + state.upload),

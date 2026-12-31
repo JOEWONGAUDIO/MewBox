@@ -5,7 +5,7 @@
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
 <p align="center"><strong>在 NAS 上管理代理，让家里的设备共用一条线路。</strong></p>
 <p align="center">
-  <a href="https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.2">下载 0.1.2</a> ·
+  <a href="https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.3">下载 0.1.3</a> ·
   <a href="#飞牛原生安装">飞牛安装</a> ·
   <a href="#群晖-dsm-原生安装">群晖安装</a> ·
   <a href="#docker-部署">Docker 部署</a> ·
@@ -24,7 +24,8 @@ MewBox 是一个运行在 NAS 上的网页代理管理面板，内置 **Mihomo**
 - **管理订阅**　通过公网 HTTPS 更新订阅，或手动导入 Clash YAML、节点链接和 Base64 列表。每份订阅可单独设置更新周期，默认为 24 小时，可选 1–168 小时。
 - **测速与切线**　搜索、收藏节点，批量测速，或一键选出本轮延迟最低的可用节点。支持规则、全局和直连模式。
 - **查看连接**　检查出口 IP、网络类型、实时流量和连接来源，按需断开旧连接。小猫的表情和卡片颜色会随代理状态变化。
-- **管理服务**　切换内核，设置开机后自动开启代理，选择是否要求设备提供代理密码。界面可跟随系统，也可切换简体中文、繁體中文、English、日本語和 한국어。
+- **管理服务**　切换内核，设置开机后自动开启代理，选择是否要求设备提供代理密码。点击右上角「退出登录」并确认后，正在运行的代理服务不受影响。
+- **选择语言和外观**　两项默认都跟随系统。可在「系统设置」选择浅色或深色，切换简体中文、繁體中文、English、日本語和 한국어。
 
 | 手机仪表盘 | 节点选择 | 系统设置 |
 | :---: | :---: | :---: |
@@ -41,18 +42,20 @@ MewBox 是一个运行在 NAS 上的网页代理管理面板，内置 **Mihomo**
 
 </details>
 
-## 下载 0.1.2
+## 下载 0.1.3
+
+0.1.3 修复了代理内核运行时仪表盘内存占用可能一直显示为零的问题。打开「系统设置 → 关于 MewBox」可核对已安装的版本，点击「查看更新」可前往 GitHub 阅读更新说明并下载安装包。
 
 按 NAS 的处理器和部署方式选择一个文件。每个包都内置管理面板和两个代理内核。**飞牛 FPK 和群晖 SPK 均为未签名测试包**，安装前请核对 SHA-256。
 
 | NAS 处理器 | Docker 离线镜像 | 飞牛 fnOS | 群晖 DSM |
 | --- | --- | --- | --- |
-| Intel / AMD 64 位 | [AMD64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/MewBox-0.1.2-amd64.tar) | [AMD64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/MewBox-0.1.2-amd64-debug.fpk) | [x86_64 .spk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/MewBox-0.1.2-0001-x86_64.spk) |
-| 64 位 ARM | [ARM64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/MewBox-0.1.2-arm64.tar) | [ARM64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/MewBox-0.1.2-arm64-debug.fpk) | [armv8 .spk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/MewBox-0.1.2-0001-armv8.spk) |
+| Intel / AMD 64 位 | [AMD64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-amd64.tar) | [AMD64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-amd64-debug.fpk) | [x86_64 .spk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-0001-x86_64.spk) |
+| 64 位 ARM | [ARM64 .tar](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-arm64.tar) | [ARM64 .fpk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-arm64-debug.fpk) | [armv8 .spk](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/MewBox-0.1.3-0001-armv8.spk) |
 
-[全部发布文件](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.2) · [SHA-256 校验值](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/SHA256SUMS) · [验证记录](docs/validation.md) · [旧版迁移](docs/guide.md#从开发测试包迁移)
+[全部发布文件](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.3) · [SHA-256 校验值](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/SHA256SUMS) · [验证记录](docs/validation.md) · [旧版迁移](docs/guide.md#从开发测试包迁移)
 
-**从旧版升级**　先停止服务并备份数据。使用 VMess WebSocket 的用户请在升级后更新订阅，手动导入的节点请重新导入原始内容，以读取旧缓存中缺失的路径和 Host。
+**从旧版升级**　先停止服务，将数据备份到应用目录之外。飞牛和群晖原生版请**直接升级**以保留配置和密码，[卸载或重装会删除应用数据](#卸载飞牛或群晖原生版)。Docker 版请沿用原来的 `/data` 挂载目录。旧版导入的 VMess WebSocket 节点若缺少路径或 Host，请更新订阅或重新导入原始内容。
 
 > [!WARNING]
 > 只向可信局域网开放管理和代理端口。管理页默认使用 HTTP。**代理认证默认关闭**，能访问代理端口的设备都能使用这条线路。可在「系统设置 → 代理认证」设置独立密码。请妥善保管包含订阅和凭据的数据目录及备份。
@@ -67,17 +70,19 @@ MewBox 是一个运行在 NAS 上的网页代理管理面板，内置 **Mihomo**
 | `7890/tcp` | `7890/tcp` | HTTP、HTTPS CONNECT 和 SOCKS5 共用 |
 | 专用数据目录 | `/data` | 配置、订阅、规则和凭据 |
 
-也可以把 [compose.yaml](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.2/compose.yaml) 和离线镜像放在同一个目录里，以有权使用 Docker 的普通用户执行以下命令。ARM64 设备请将第一行的 `amd64` 改为 `arm64`。
+也可以把 [compose.yaml](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.3/compose.yaml) 和离线镜像放在同一个目录里，以有权使用 Docker 的普通用户执行以下命令。ARM64 设备请将第一行的 `amd64` 改为 `arm64`。
 
 ```sh
 ARCH=amd64
-docker load -i "MewBox-0.1.2-${ARCH}.tar"
+docker load -i "MewBox-0.1.3-${ARCH}.tar"
 mkdir -p data
-IMAGE_TAG="0.1.2-${ARCH}" APP_UID="$(id -u)" APP_GID="$(id -g)" \
+IMAGE_TAG="0.1.3-${ARCH}" APP_UID="$(id -u)" APP_GID="$(id -g)" \
   docker compose up -d --no-build --pull never
 ```
 
 启动后立即打开 `http://NAS地址:9090/` 创建管理员账号和密码。**空数据目录的首位设置者将成为管理员**，请在可信设备上完成这一步。[Docker 详细配置](docs/guide.md#在飞牛-docker-试用)
+
+**卸载 Docker 版**　普通 `docker compose down` 会保留挂载目录中的文件。若要移除本项目的独立 Compose 部署并永久删除 MewBox 数据，请将[卸载脚本](scripts/uninstall-docker.py)放入 `compose.yaml` 同级的 `scripts/` 目录。在运行 Docker 的 Linux 主机上进入项目目录，使用原 `DATA_PATH` 执行 `python3 scripts/uninstall-docker.py --purge`。通过 NAS 图形界面创建的容器，请在移除后单独清理专用数据目录。[完整卸载步骤](docs/guide.md#卸载-docker-版)
 
 ### 飞牛原生安装
 
@@ -87,14 +92,18 @@ IMAGE_TAG="0.1.2-${ARCH}" APP_UID="$(id -u)" APP_GID="$(id -g)" \
 
 ### 群晖 DSM 原生安装
 
-适用于 **DSM 7.0-41890 及以上**，套件版本为 `0.1.2-0001`。无需 Docker。安装前确认管理端口 `9090/TCP` 和代理端口 `7890/TCP` 空闲。此版 SPK 的两个端口固定，如果其他容器已占用，请先调整容器映射。
+适用于 **DSM 7.0-41890 及以上**，套件版本为 `0.1.3-0001`。无需 Docker。安装前确认管理端口 `9090/TCP` 和代理端口 `7890/TCP` 空闲。此版 SPK 的两个端口固定，如果其他容器已占用，请先调整容器映射。
 
 1. 对照[群晖套件架构表](https://help.synology.com/developer-guide/appendix/platarchs.html)，在上方下载表选择对应的 SPK。Intel 或 AMD 64 位机型选 `x86_64`，64 位 ARM 机型选 `armv8`。不支持 32 位机型。
 2. 以管理员身份打开「套件中心 → 手动安装」，上传 `.spk`，核对套件名 **MewBox** 和开发者 `JoeWongAudio`。
-3. 首次安装时，在向导中设置独立的 MewBox 管理密码，长度为 12–128 字节，首尾不能有空格。保留旧数据的安装沿用原密码。
+3. 首次安装或重装时，在向导中设置独立的 MewBox 管理密码，长度为 12–128 字节，首尾不能有空格。直接升级会保留原密码。
 4. 启动套件，访问 `http://NAS地址:9090/`，用管理密码登录。按[设备接入步骤](#让设备接入)导入订阅、选择节点并开启代理。设备连接 NAS 的 `7890` 端口。
 
 升级前请在套件中心停止 MewBox，备份 `/var/packages/MewBox/var/data/`。已在隔离的 Linux 环境验证安装脚本和代理连通性，**DSM 套件中心安装和桌面入口仍待实机验证**。[群晖安装及验收指南](docs/synology.md)
+
+### 卸载飞牛或群晖原生版
+
+**卸载 0.1.3 会永久删除 MewBox 的订阅、凭据、设置、日志和旧测试版自动备份。** 如需手动备份，请保存到应用目录之外。要完整卸载 0.1.2，请先直接升级到 0.1.3 再卸载。如果已经卸载了 0.1.2，安装 0.1.3 时会清除遗留的 MewBox 数据，使用空白配置和本次设置的新密码。
 
 ## 让设备接入
 

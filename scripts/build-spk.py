@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-from native import FNOS, LOCAL, OUT, ROOT, prepare, run, stage_native, ui_test, write_sums
+from native import FNOS, LOCAL, OUT, ROOT, bundle_script, prepare, run, stage_native, ui_test, write_sums
 
 DSM = ROOT / "packaging/synology"
 ARCH = {"amd64": "x86_64", "arm64": "armv8"}
@@ -38,12 +38,17 @@ def archive(folder, stream):
 
 def wizard(folder):
     folder.mkdir()
-    for lang, (title, text, label) in json.loads((DSM / "wizard.json").read_text()).items():
+    for lang, strings in json.loads((DSM / "wizard.json").read_text()).items():
+        title, text, label = strings["install"]
         field = {"key": "wizard_admin_password", "desc": label,
                  "validator": {"allowBlank": False, "minLength": 12, "maxLength": 128}}
         steps = [{"step_title": title, "items": [{"type": "password", "desc": text, "subitems": [field]}]}]
-        filename = "install_uifile" + ("" if lang == "enu" else "_" + lang)
-        (folder / filename).write_text(json.dumps(steps, ensure_ascii=False, indent=2) + "\n")
+        suffix = "" if lang == "enu" else "_" + lang
+        (folder / ("install_uifile" + suffix)).write_text(json.dumps(steps, ensure_ascii=False, indent=2) + "\n")
+        title, text, label = strings["uninstall"]
+        notice = {"key": "wizard_remove_data", "desc": label, "defaultValue": True}
+        steps = [{"step_title": title, "items": [{"type": "singleselect", "desc": text, "subitems": [notice]}]}]
+        (folder / ("uninstall_uifile" + suffix)).write_text(json.dumps(steps, ensure_ascii=False, indent=2) + "\n")
 
 
 def package(work, src, arch, version):
@@ -53,8 +58,11 @@ def package(work, src, arch, version):
     for name in ("privilege", "resource"):
         shutil.copyfile(DSM / "conf" / name, outer / "conf" / name)
     for name in ("preinst", "postinst", "start-stop-status", "preupgrade", "postupgrade", "preuninst", "postuninst"):
-        source = name if name in ("preinst", "postinst", "start-stop-status") else "noop"
+        source = name if name in ("preinst", "postinst", "postuninst", "start-stop-status") else "noop"
         script = outer / "scripts" / name
+        if name == "postuninst":
+            bundle_script(DSM / "scripts" / source, script)
+            continue
         shutil.copyfile(DSM / "scripts" / source, script)
         run("bash", "-n", script)
         script.chmod(0o755)

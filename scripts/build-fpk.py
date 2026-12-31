@@ -9,7 +9,7 @@ import shutil
 import sys
 import tempfile
 
-from native import FNOS as TEMPLATE, LOCAL, OUT, ROOT, prepare, run, stage_native, ui_test, write_sums
+from native import FNOS as TEMPLATE, LOCAL, OUT, ROOT, bundle_script, prepare, run, stage_native, ui_test, write_sums
 
 PLATFORMS = {"amd64": "x86", "arm64": "arm"}
 
@@ -25,13 +25,16 @@ def build(work, src, arch, tool, signed):
     (project / "manifest").write_text(manifest)
     # Copy only reviewed package inputs. Never include developer files or keys.
     inputs = ["cmd/main", "config/privilege", "config/resource", "wizard/install",
-              "wizard/config", "app/ui/config"]
+              "wizard/config", "wizard/uninstall", "app/ui/config"]
     inputs += [f"cmd/{name}_{step}" for name in ("install", "upgrade", "uninstall", "config")
                for step in ("init", "callback")]
     for name in inputs:
         target = project / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(TEMPLATE / name, target)
+        if name == "cmd/uninstall_callback":
+            bundle_script(TEMPLATE / name, target)
+        else:
+            shutil.copy2(TEMPLATE / name, target)
     app = project / "app"
     icons = app / "ui/images"
     icons.mkdir(exist_ok=True)
