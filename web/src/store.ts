@@ -1,6 +1,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { t, locale, serverText } from './i18n'
 import { bundledVersion, isNative, platform } from './platform'
+import { target } from './target'
+import { legacyAvatars, type CatAvatar } from './subscriptionCats'
 
 export type Page = 'home' | 'nodes' | 'subs' | 'connections' | 'rules' | 'cores' | 'logs' | 'settings'
 export type Engine = 'Mihomo' | 'Concord'
@@ -25,6 +27,7 @@ export type LogEntry = {
 export type Rule = { id: number; type: string; value: string; target: string; enabled: boolean }
 export type Subscription = {
   id: number
+  avatar?: CatAvatar | null
   name: string
   used: number
   total: number
@@ -338,8 +341,10 @@ export async function updateReleases(command: UpdateCommand) {
 
 let generation = 0,
   latest = 0
+let retryAvatarsAt = 0
 function signedOut() {
   generation++
+  retryAvatarsAt = 0
   manualRelease.value = ''
   updateAction.value = ''
   authenticated.value = false
@@ -424,10 +429,37 @@ async function enterPanel(access: Access) {
   if (access.consentRequired) consentRequired.value = true
   else await refresh()
 }
+async function migrateAvatars(data: Snapshot) {
+  // Only explicit nulls need migration. Older backends omit the field entirely.
+  const missing = data.subs.filter((sub) => sub.avatar === null)
+  if (!missing.length) return data
+  const avatars = legacyAvatars(
+    missing.map((sub) => sub.id),
+    'mewbox.' + target + '.subscriptionCats'
+  )
+  if (Date.now() >= retryAvatarsAt) {
+    try {
+      return await request<Snapshot>(
+        'action',
+        { action: 'sub.avatars', revision: data.revision, avatars },
+        AbortSignal.timeout(8000)
+      )
+    } catch (e) {
+      // Another browser may have committed its choices first.
+      if (e instanceof PanelError && e.status === 409) return request<Snapshot>('state')
+      if (e instanceof PanelError && (e.status === 401 || e.status === undefined)) throw e
+      retryAvatarsAt = Date.now() + 60000
+    }
+  }
+  // A temporary write failure must not block access to the dashboard.
+  for (const sub of missing) sub.avatar = avatars[sub.id]
+  return data
+}
 async function refresh() {
   const epoch = generation
   const updateEpoch = updateGeneration
-  const data = await request<Snapshot>('state')
+  const snapshot = await request<Snapshot>('state')
+  const data = await migrateAvatars(snapshot)
   if (epoch === generation) sync(data, updateEpoch)
 }
 async function poll() {

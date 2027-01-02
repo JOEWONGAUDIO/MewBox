@@ -30,7 +30,7 @@ COPY dist/linux-${TARGETARCH}/ /out/
 
 FROM ${ARTIFACTS} AS artifacts
 FROM ${RUNTIME}
-LABEL org.opencontainers.image.title="MewBox" org.opencontainers.image.version="0.1.4"
+LABEL org.opencontainers.image.title="MewBox" org.opencontainers.image.version="0.1.5"
 RUN if ! apk info -e ca-certificates libstdc++ libgcc >/dev/null; then \
         apk add --no-cache ca-certificates libstdc++ libgcc || exit 1; \
     fi && mkdir -p /data && chown 10001:10001 /data

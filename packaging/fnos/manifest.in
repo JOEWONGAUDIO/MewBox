@@ -1,5 +1,5 @@
 appname=mewbox
-version=0.1.4
+version=0.1.5
 display_name=MewBox
 desc=在局域网内管理 Mihomo 和 Concord 双内核，支持订阅、线路切换和可选身份认证的 HTTP、SOCKS5 代理。代理端口仅限可信局域网使用。
 platform=@PLATFORM@
@@ -13,4 +13,4 @@ service_port=${wizard_web_port},${wizard_proxy_port}
 checkport=true
 ctl_stop=true
 disable_authorization_path=true
-changelog=新增 GitHub 版本提醒，可在系统设置中调整检查周期。订阅卡片新增 16 种小猫姿势和 16 种渐变底色。全新安装默认使用 Concord，升级保留原内核选择。
+changelog=修复仪表盘与订阅管理的小猫头像不一致的问题。头像随订阅保存在 NAS 上，更新订阅、改名、切换设备或重启服务后保持不变。升级时优先沿用首次同步的浏览器中已有的头像。

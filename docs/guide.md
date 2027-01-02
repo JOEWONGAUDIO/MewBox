@@ -1,6 +1,6 @@
 # MewBox 使用指南
 
-[项目首页](../README.zh-CN.md) · [下载 0.1.4](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.4) · [Docker Compose](#docker-compose) · [开发与复测](#开发与复测)
+[项目首页](../README.zh-CN.md) · [下载 0.1.5](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.5) · [Docker Compose](#docker-compose) · [开发与复测](#开发与复测)
 
 在浏览器里管理 NAS 的代理订阅、切换线路或选择 Mihomo 和 Concord 内核。局域网设备选择 HTTP 或 SOCKS5，填写 NAS 地址和代理端口就能共用面板里选好的线路。
 
@@ -28,9 +28,11 @@
 
 ## 选择内核与识别订阅
 
-全新安装 0.1.4 时默认使用 Concord。升级会保留已选择的内核。「内核管理」中，Concord 在左侧，Mihomo 在右侧。手机上按相同顺序从上到下排列。
+全新安装 0.1.5 时默认使用 Concord。升级会保留已选择的内核。「内核管理」中，Concord 在左侧，Mihomo 在右侧。手机上按相同顺序从上到下排列。
 
-「[订阅管理](screenshots/subscriptions.png)」会把 16 种小猫姿势和 16 种渐变底色随机搭配，共有 256 种组合。刷新页面、搜索、重排或修改订阅名称时，同一份订阅的头像保持不变。浏览器只保存姿势和颜色的排列顺序。换用其他浏览器或清除站点数据后，头像可能改变。
+从 0.1.5 起，NAS 会在成功导入订阅时，从 16 种小猫姿势和 16 种渐变底色中分配一组搭配，随订阅一起保存。仪表盘「订阅用量」显示「[订阅管理](screenshots/subscriptions.png)」里当前选中的小猫。手动或定时更新、修改名称、替换来源、清空浏览器缓存、换设备或重启服务都不会更换头像。删除后重新添加会创建一份新订阅。
+
+0.1.4 仅在浏览器里保存头像搭配。升级到 0.1.5 后，建议先用原来的浏览器和面板地址登录。NAS 会沿用第一个成功同步的浏览器中的旧搭配，缺失或重复的组合会重新分配一次。其他设备随后读取同一份记录。
 
 ## 切换外观与查看版本
 
@@ -54,16 +56,16 @@
 - 选择立即生效，保存在当前浏览器。相同地址下的其他标签页会同步切换，其他设备不受影响。浏览器禁止存储时，手动选择在当前页面仍可用。切回「跟随系统」即可清除手动选择。
 - 语言包内置在网页中，不调用在线翻译服务。修改语言不会切换线路、重启代理或翻译用户的节点名、订阅名及规则值。设备接入测试页使用发出请求的应用提供的语言偏好。
 
-## 选择 0.1.4 安装包
+## 选择 0.1.5 安装包
 
-三种部署方式默认都使用 `http://NAS地址:9090/` 打开管理面板，代理端口为 `7890`。群晖 SPK 端口固定。如需与 Docker 并行运行，请调整容器的主机端口映射，并使用各自的数据目录。从 [GitHub Release](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.4) 下载对应的安装包和 [SHA256SUMS](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.4/SHA256SUMS)。下文命令假设已将安装包放入项目的 `dist/` 目录。
+三种部署方式默认都使用 `http://NAS地址:9090/` 打开管理面板，代理端口为 `7890`。群晖 SPK 端口固定。如需与 Docker 并行运行，请调整容器的主机端口映射，并使用各自的数据目录。从 [GitHub Release](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.5) 下载对应的安装包和 [SHA256SUMS](https://github.com/JOEWONGAUDIO/MewBox/releases/download/0.1.5/SHA256SUMS)。下文命令假设已将安装包放入项目的 `dist/` 目录。
 
 | 设备架构 | 飞牛原生版 | Docker 离线镜像 | 群晖原生版 |
 | --- | --- | --- | --- |
-| Intel / AMD 64 位 | `MewBox-0.1.4-amd64-debug.fpk` | `MewBox-0.1.4-amd64.tar` | `MewBox-0.1.4-0001-x86_64.spk` |
-| ARM64 | `MewBox-0.1.4-arm64-debug.fpk` | `MewBox-0.1.4-arm64.tar` | `MewBox-0.1.4-0001-armv8.spk` |
+| Intel / AMD 64 位 | `MewBox-0.1.5-amd64-debug.fpk` | `MewBox-0.1.5-amd64.tar` | `MewBox-0.1.5-0001-x86_64.spk` |
+| ARM64 | `MewBox-0.1.5-arm64-debug.fpk` | `MewBox-0.1.5-arm64.tar` | `MewBox-0.1.5-0001-armv8.spk` |
 
-**保留旧数据请直接升级。** 升级前停止 MewBox，将数据备份到应用目录之外。卸载飞牛或群晖原生版 0.1.4 会永久清除 MewBox 数据，重新安装也会清除 0.1.2 卸载后遗留的配置及凭据。Docker 版更新时请复用原来的 `/data` 挂载目录。详见[飞牛维护步骤](fnos.md#维护与排障)、[群晖升级步骤](synology.md#备份与升级)和[卸载 Docker 版](#卸载-docker-版)。
+**保留旧数据请直接升级。** 升级前停止 MewBox，将数据备份到应用目录之外。卸载飞牛或群晖原生版 0.1.5 会永久清除 MewBox 数据，重新安装也会清除 0.1.2 卸载后遗留的配置及凭据。Docker 版更新时请复用原来的 `/data` 挂载目录。详见[飞牛维护步骤](fnos.md#维护与排障)、[群晖升级步骤](synology.md#备份与升级)和[卸载 Docker 版](#卸载-docker-版)。
 
 **飞牛原生版**适用于 fnOS 1.2.1200 及以上。在「应用中心 → 手动安装」中选择 FPK，核对开发者 `JoeWongAudio`，设置管理密码和两个端口，启动后点击管理员桌面的 MewBox 图标。当前 FPK 是未签名的本地调试包，尚未在飞牛实机验收。请参阅[原生版安装指南](fnos.md)和[登录页](screenshots/fnos-login.png)。
 
@@ -88,7 +90,7 @@
 
 三种部署方式首次登录后都会显示[使用声明](screenshots/consent.png)。阅读后输入页面上当前语言的确认短语，再点击「同意并进入」。简体中文短语为「我知道需要自备节点」。确认状态保存在数据目录的 `consent.json`。升级前没有记录的实例也会提示一次，不会中断已运行的代理。
 
-1. 从 [0.1.4 下载页](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.4) 选择对应架构的 tar，在 Docker 的镜像管理中导入，然后从导入的镜像创建容器。镜像已包含完整网页和两个内核，无需安装之前的版本。首次使用建议创建单独的配置目录。
+1. 从 [0.1.5 下载页](https://github.com/JOEWONGAUDIO/MewBox/releases/tag/0.1.5) 选择对应架构的 tar，在 Docker 的镜像管理中导入，然后从导入的镜像创建容器。镜像已包含完整网页和两个内核，无需安装之前的版本。首次使用建议创建单独的配置目录。
 2. 使用 bridge 网络，按下表映射。容器默认以 UID/GID `10001:10001` 运行。让容器账号可读写挂载目录，或把运行账号改为该文件夹所有者的 UID/GID。无需特权模式、TUN、宿主机网络或映射内核控制接口。
 3. 启动后打开 `http://NAS地址:9090/`，填写管理员账号、密码和确认密码，点击「创建并登录」。账号支持中文，长度为 1 至 64 个 UTF-8 字节，密码为 12 至 128 个 UTF-8 字节，两者均不允许首尾空白、换行和控制字符。账号和密码验证值保存在挂载目录的 `admin.json`，不会保存明文管理密码。可在「系统设置 → 管理账户」改密，改密后账号不变，所有管理会话退出。
 4. 打开「订阅管理 → 添加订阅」，输入 HTTPS 订阅地址，或选「Clash YAML」「Base64 / URI」粘贴内容或上传文件。第一份订阅自动选中。进入「代理节点」选线，返回仪表盘按电源键启动。
@@ -98,8 +100,8 @@
 
 | NAS 架构 | 导入文件 | 镜像标签 |
 | --- | --- | --- |
-| Intel / AMD 64 位 | `dist/MewBox-0.1.4-amd64.tar` | `mewbox:0.1.4-amd64` |
-| ARM64 | `dist/MewBox-0.1.4-arm64.tar` | `mewbox:0.1.4-arm64` |
+| Intel / AMD 64 位 | `dist/MewBox-0.1.5-amd64.tar` | `mewbox:0.1.5-amd64` |
+| ARM64 | `dist/MewBox-0.1.5-arm64.tar` | `mewbox:0.1.5-arm64` |
 
 | 主机端示例 | 容器内 | 用途 |
 | --- | --- | --- |
@@ -116,9 +118,9 @@
 Compose 项目和服务均名为 `mewbox`。以下命令从项目根目录执行，适用于已有离线包的普通 Linux 用户。ARM64 请把 `amd64` 替换为 `arm64`。飞牛图形界面直接从已导入的镜像启动即可。
 
 ```sh
-docker load -i dist/MewBox-0.1.4-amd64.tar
+docker load -i dist/MewBox-0.1.5-amd64.tar
 mkdir -p data
-IMAGE_TAG=0.1.4-amd64 APP_UID="$(id -u)" APP_GID="$(id -g)" docker compose up --no-build --pull never -d
+IMAGE_TAG=0.1.5-amd64 APP_UID="$(id -u)" APP_GID="$(id -g)" docker compose up --no-build --pull never -d
 docker compose logs
 ```
 

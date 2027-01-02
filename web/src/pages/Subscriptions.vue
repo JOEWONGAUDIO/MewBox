@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-vue-next'
 import Modal from '../components/Modal.vue'
-import SubscriptionArt from '../components/SubscriptionArt.vue'
 import SubscriptionCat from '../components/SubscriptionCat.vue'
 import {
   state,
@@ -249,7 +248,6 @@ async function applyAction() {
 
 <template>
   <section class="subscriptions stack">
-    <SubscriptionArt />
     <div v-if="state.subs.length" class="tools">
       <div class="search">
         <Search :size="17" />
@@ -296,7 +294,7 @@ async function applyAction() {
         :aria-label="s.name"
       >
         <div class="identity">
-          <SubscriptionCat :id="s.id" />
+          <SubscriptionCat :id="s.id" :avatar="s.avatar" />
           <div class="titles">
             <div class="name">
               <strong class="card-title" :title="s.name">{{ s.name }}</strong>

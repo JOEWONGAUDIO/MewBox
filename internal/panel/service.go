@@ -112,6 +112,9 @@ func newPanel(dir string, core runtime, nativePort int) (*Panel, error) {
 		}
 		for i := range c.Profiles {
 			c.Profiles[i].filterCachedNotices()
+			if a := c.Profiles[i].Avatar; a != nil && !a.valid() {
+				c.Profiles[i].Avatar = nil
+			}
 			if c.Profiles[i].IntervalHours == 0 { // Saved before per-profile scheduling.
 				c.Profiles[i].IntervalHours = defaultIntervalHours
 			}
@@ -405,6 +408,9 @@ type command struct {
 	Host           string        `json:"host"`
 	Port           int           `json:"port"`
 	scheduled      bool
+
+	// Legacy choices are accepted only for subscriptions without a saved avatar.
+	Avatars map[int]catAvatar `json:"avatars,omitempty"`
 }
 
 var errBusy = errors.New("其他操作正在进行，请稍后重试")
@@ -422,6 +428,10 @@ func (s *Panel) apply(ctx context.Context, q command) error {
 	if q.Revision != s.cfg.Revision {
 		s.mu.Unlock()
 		return errChanged
+	}
+	if q.Action == "sub.avatars" && !slices.ContainsFunc(s.cfg.Profiles, func(p profile) bool { return p.Avatar == nil }) {
+		s.mu.Unlock()
+		return nil
 	}
 	if q.scheduled && s.cfg.Running {
 		// Check before every fetch, including subsequent profiles in a batch.
@@ -488,7 +498,7 @@ func (s *Panel) apply(ctx context.Context, q command) error {
 	}
 	switched := false
 	switch {
-	case q.Action == "delay.timeout" || q.Action == "autostart" || q.Action == "proxy.auth" && !wasRunning:
+	case q.Action == "sub.avatars" || q.Action == "delay.timeout" || q.Action == "autostart" || q.Action == "proxy.auth" && !wasRunning:
 		// A pending retry will pick up the new credentials when it runs.
 	case !next.Running && wasRunning:
 		s.core.Close()
@@ -561,7 +571,9 @@ func (s *Panel) apply(ctx context.Context, q command) error {
 	if reload || next.DelayTimeout != prev.DelayTimeout {
 		clear(s.delays)
 	}
-	s.log("info", label)
+	if label != "" {
+		s.log("info", label)
+	}
 	return nil
 }
 
@@ -657,6 +669,9 @@ func (s *Panel) edit(ctx context.Context, c *config, q command) (string, error) 
 		}
 		c.Active = q.ID
 		return "已切换订阅", nil
+	case "sub.avatars":
+		c.migrateAvatars(q.Avatars)
+		return "", nil
 	case "sub.delete":
 		if c.find(q.ID) == nil {
 			return "", errors.New("订阅不存在")
@@ -742,6 +757,9 @@ func (s *Panel) subscription(ctx context.Context, c *config, q command) (string,
 	}
 	if err = p.update(res); err != nil {
 		return "", err
+	}
+	if q.ID == 0 {
+		p.Avatar = c.newAvatar()
 	}
 	return fmt.Sprintf("订阅 #%d 已载入 %d 个节点，跳过 %d 个", p.ID, len(res.Nodes), res.Skipped), nil
 }

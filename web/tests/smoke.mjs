@@ -2,7 +2,7 @@ import { checkLogin, checkProxyAuth } from './access.mjs'
 import { checkModeChanges, mockEgress } from './egress.mjs'
 import { checkSubscriptionSafety, checkDelayTimeout, checkDelayFeedback } from './probes.mjs'
 import { checkUpdates } from './updates.mjs'
-import { checkCardAppearance } from './appearance.mjs'
+import { checkCardAppearance, readSubscriptionCats } from './appearance.mjs'
 import './catalog.mjs'
 import { checkPhrases, checkLanguages } from './languages.mjs'
 import { strict as assert } from 'node:assert'
@@ -320,7 +320,7 @@ async function layouts() {
   await checkSidebarVersion(p)
   await checkAppearance(p)
   await checkUpdates(p, base)
-  await checkCardAppearance(p, base)
+  await checkCardAppearance(p, base, target)
   await p.close()
   assert.deepEqual(failures, [])
   console.log('Layout OK: 8 pages × 10 widths')
@@ -488,6 +488,8 @@ async function uriSubscription(p) {
 async function interactions(width) {
   const probeRequests = []
   const p = await openPage(width, probeRequests)
+  const state = async () =>
+    (await p.request.get(base + 'api/state', { headers: { 'X-MewBox': 'panel' } })).json()
   const button = (name) => p.getByRole('button', { name, exact: true })
   const act = async (name) => button(name).click()
   const confirm = async (cls = 'primary') => p.locator('dialog .' + cls).click()
@@ -582,7 +584,12 @@ async function interactions(width) {
   await p.locator('#paste-profile').fill(yaml)
   await confirm()
   await p.locator('article.sub').waitFor()
+  const created = await state()
+  assert.equal(created.subs.length, 1)
+  assert.equal(created.subId, created.subs[0].id)
+  const savedCats = await readSubscriptionCats(p, 'article.sub', created.subs)
   await home()
+  assert.deepEqual(await readSubscriptionCats(p, '.usage .plan', created.subs), savedCats)
   await catChange(0, 1, () => act('启动代理'))
   await button('停止代理').waitFor()
   await proxyIP.waitFor()
@@ -685,8 +692,6 @@ async function interactions(width) {
   await go('logs')
   // Switching languages must not translate user data, change the route,
   // mutate the configuration or leave existing events in the old locale.
-  const state = async () =>
-    (await p.request.get(base + 'api/state', { headers: { 'X-MewBox': 'panel' } })).json()
   const before = await state()
   await go('settings')
   await p.selectOption('[data-testid=language-select]', 'en')
@@ -699,6 +704,7 @@ async function interactions(width) {
   await p.selectOption('[data-testid=language-select]', 'system')
   const after = await state()
   assert.equal(after.revision, before.revision)
+  assert.deepEqual(after.subs[0].avatar, created.subs[0].avatar)
   assert.deepEqual(after.rules, before.rules)
   assert.deepEqual(after.subs, before.subs)
   await go('logs')

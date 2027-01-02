@@ -37,6 +37,7 @@ type config struct {
 }
 type profile struct {
 	ID                  int
+	Avatar              *catAvatar `json:",omitempty"`
 	Name, URL, Selected string
 	Auto                bool
 	SkipCertVerify      bool
@@ -330,7 +331,7 @@ func (p profile) public() map[string]any {
 	if p.Data.Expire > 0 {
 		expire = time.Unix(p.Data.Expire, 0).Format("2006-01-02")
 	}
-	return map[string]any{"id": p.ID, "name": p.Name, "host": host, "auto": p.Auto, "intervalHours": p.IntervalHours,
+	return map[string]any{"id": p.ID, "avatar": p.Avatar, "name": p.Name, "host": host, "auto": p.Auto, "intervalHours": p.IntervalHours,
 		"skipCertVerify": p.SkipCertVerify, "notices": p.Data.Notices,
 		"updated": p.Updated, "count": len(p.Data.Nodes), "used": p.Data.Used, "total": p.Data.Total, "expire": expire, "skipped": p.Data.Skipped}
 }

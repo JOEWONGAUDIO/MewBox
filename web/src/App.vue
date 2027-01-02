@@ -47,6 +47,7 @@ import Login from './components/Login.vue'
 import LogoutButton from './components/LogoutButton.vue'
 import UpdateNotice from './components/UpdateNotice.vue'
 import Consent from './components/Consent.vue'
+import SubscriptionArt from './components/SubscriptionArt.vue'
 import Dashboard from './pages/Dashboard.vue'
 import Nodes from './pages/Nodes.vue'
 import Connections from './pages/Connections.vue'
@@ -115,6 +116,7 @@ function openInbox() {
   <Consent v-if="consentRequired" />
   <Login v-else-if="!authenticated" />
   <div v-else class="layout" :class="{ mini, drawer }">
+    <SubscriptionArt />
     <div class="backdrop" v-if="drawer" @click="drawer = false" />
     <aside class="sidebar" @keydown.esc="drawer = false">
       <div class="brand-row">

@@ -1,5 +1,5 @@
 <template>
-  <!-- One sheet per subscriptions page. The portraits share the MewBox face
+  <!-- One sheet for the dashboard and subscriptions. The portraits share the MewBox face
        and paw geometry, with heavier details for 36–48 px thumbnails. -->
   <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
     <defs>

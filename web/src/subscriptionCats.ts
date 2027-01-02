@@ -1,5 +1,6 @@
-// Each consecutive block of 16 subscription IDs uses each pose and tone once.
-// Rotate the color order between blocks to visit all 256 pairs before repeating.
+// The NAS persists these indices. Append new artwork without reordering entries.
+export type CatAvatar = { pose: number; tone: number }
+
 const poses = [
   'box',
   'hello',
@@ -37,42 +38,40 @@ const gradients = [
   '#c4e66d, #489b91',
 ]
 
-type Palette = { poses: number[]; colors: number[] }
-function shuffle(length: number) {
-  const order = Array.from({ length }, (_, i) => i)
-  for (let i = length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[order[i], order[j]] = [order[j], order[i]]
-  }
-  return order
+// Version 0.1.4 stored shuffled orders in the browser. Retain its original
+// mapping for the one-time import and as a stable fallback for older servers.
+function slots(id: number) {
+  const offset = Math.max(0, id - 1)
+  return { pose: offset % 16, tone: (offset + Math.floor(offset / 16)) % 16 }
 }
 
-function permutation(values: unknown, n: number) {
+function permutation(values: unknown): values is number[] {
   return (
     Array.isArray(values) &&
-    values.length === n &&
-    new Set(values).size === n &&
-    values.every((i) => Number.isInteger(i) && i >= 0 && i < n)
+    values.length === 16 &&
+    new Set(values).size === 16 &&
+    values.every((i) => Number.isInteger(i) && i >= 0 && i < 16)
   )
 }
 
-export function createCatPalette(saved?: string | null): Palette {
-  if (saved) {
-    try {
-      const p = JSON.parse(saved)
-      if (permutation(p?.poses, poses.length) && permutation(p?.colors, gradients.length)) return p
-    } catch {
-      /* Replace an invalid stored palette. */
+export function legacyAvatars(ids: number[], key: string): Record<number, CatAvatar> {
+  try {
+    const palette = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (permutation(palette?.poses) && permutation(palette?.colors)) {
+      return Object.fromEntries(
+        ids.map((id) => {
+          const { pose, tone } = slots(id)
+          return [id, { pose: palette.poses[pose], tone: palette.colors[tone] }]
+        })
+      )
     }
+  } catch {
+    // The NAS can assign missing avatars even if storage is blocked or malformed.
   }
-  return { poses: shuffle(poses.length), colors: shuffle(gradients.length) }
+  return {}
 }
 
-export function catAppearance(id: number, palette: Palette) {
-  const offset = id - 1
-  const slot = offset % poses.length
-  const round = Math.floor(offset / poses.length)
-  const pose = id ? poses[palette.poses[slot]] : 'box'
-  const tone = id ? palette.colors[(slot + round) % gradients.length] : 0
-  return { pose, tone, gradient: 'linear-gradient(145deg, ' + gradients[tone] + ')' }
+export function catAppearance(id: number, avatar?: CatAvatar | null) {
+  const { pose, tone } = avatar ?? slots(id)
+  return { pose: poses[pose], tone, gradient: 'linear-gradient(145deg, ' + gradients[tone] + ')' }
 }

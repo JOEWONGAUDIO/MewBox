@@ -17,7 +17,6 @@ import {
   Apple,
   Bot,
   Globe,
-  Orbit,
 } from 'lucide-vue-next'
 import {
   state,
@@ -39,6 +38,7 @@ import {
 import Traffic from '../components/Traffic.vue'
 import Egress from '../components/Egress.vue'
 import ProxyBanner from '../components/ProxyBanner.vue'
+import SubscriptionCat from '../components/SubscriptionCat.vue'
 import Modal from '../components/Modal.vue'
 const confirmStop = ref(false)
 const modeIcons = { rule: GitFork, global: Globe2, direct: CornerUpRight }
@@ -250,15 +250,15 @@ function stopProxy() {
         </button>
       </div>
       <div class="intro" v-if="!state.subId">
-        <Orbit :size="30" />
+        <SubscriptionCat />
         <p>{{ t('添加 HTTPS 订阅，或导入 Clash YAML、节点链接和 Base64 列表后，即可选择线路。') }}</p>
         <button class="btn primary" @click="navigate('subs')">{{ t('添加订阅') }}</button>
       </div>
       <template v-else>
         <div class="plan">
-          <span class="iconbox"><Orbit :size="24" /></span>
+          <SubscriptionCat :id="subscription.id" :avatar="subscription.avatar" />
           <div>
-            <strong>{{ subscription.name }}</strong>
+            <strong :title="subscription.name">{{ subscription.name }}</strong>
             <div class="muted">
               {{
                 subscription.count === 1 ? t('1 个节点') : t('{count} 个节点', { count: subscription.count })
@@ -477,6 +477,12 @@ function stopProxy() {
 .none {
   margin: auto;
 }
+.usage {
+  container-type: inline-size;
+}
+.usage .mark {
+  margin: 0;
+}
 .plan {
   display: flex;
   align-items: center;
@@ -632,9 +638,6 @@ function stopProxy() {
   color: var(--muted);
   padding: 24px 0 10px;
   text-align: center;
-}
-.intro svg {
-  color: var(--blue);
 }
 .plan > div {
   min-width: 0;
